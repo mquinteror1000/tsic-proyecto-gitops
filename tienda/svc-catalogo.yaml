@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: svc-catalogo
+  namespace: tienda
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: svc-catalogo
+  template:
+    metadata:
+      labels:
+        app: svc-catalogo
+    spec:
+      containers:
+        - name: svc-catalogo
+          image: docker.io/mquinteror1000/tsic-svc-catalogo:initial
+          ports:
+            - containerPort: 5000
+              name: http
+          envFrom:
+            - configMapRef:
+                name: postgres-config
+            - secretRef:
+                name: postgres-secret
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
+            limits:
+              cpu: "300m"
+              memory: "256Mi"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 15
+            periodSeconds: 15
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: svc-catalogo-svc
+  namespace: tienda
+spec:
+  type: ClusterIP
+  selector:
+    app: svc-catalogo
+  ports:
+    - name: http
+      port: 5000
+      targetPort: 5000

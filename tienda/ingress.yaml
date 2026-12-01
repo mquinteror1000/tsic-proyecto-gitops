@@ -9,6 +9,13 @@ spec:
     - host: cafetsic.com
       http:
         paths:
+          - path: /api/catalogo
+            pathType: Prefix
+            backend:
+              service:
+                name: svc-catalogo-svc
+                port:
+                  number: 5000
           - path: /
             pathType: Prefix
             backend:
