@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: svc-pedidos
+  namespace: tienda
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: svc-pedidos
+  template:
+    metadata:
+      labels:
+        app: svc-pedidos
+    spec:
+      containers:
+        - name: svc-pedidos
+          image: docker.io/mquinteror1000/tsic-svc-pedidos:initial
+          ports:
+            - containerPort: 5000
+              name: http
+          env:
+            - name: LEALTAD_URL
+              value: http://svc-lealtad-svc:5000
+          envFrom:
+            - configMapRef:
+                name: postgres-config
+            - secretRef:
+                name: postgres-secret
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
+            limits:
+              cpu: "300m"
+              memory: "256Mi"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 15
+            periodSeconds: 15
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: svc-pedidos-svc
+  namespace: tienda
+spec:
+  type: ClusterIP
+  selector:
+    app: svc-pedidos
+  ports:
+    - name: http
+      port: 5000
+      targetPort: 5000

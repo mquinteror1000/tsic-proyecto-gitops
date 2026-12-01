@@ -16,6 +16,20 @@ spec:
                 name: svc-catalogo-svc
                 port:
                   number: 5000
+          - path: /api/pedidos
+            pathType: Prefix
+            backend:
+              service:
+                name: svc-pedidos-svc
+                port:
+                  number: 5000
+          - path: /api/lealtad
+            pathType: Prefix
+            backend:
+              service:
+                name: svc-lealtad-svc
+                port:
+                  number: 5000
           - path: /
             pathType: Prefix
             backend:
