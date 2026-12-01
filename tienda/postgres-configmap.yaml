@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-config
+  namespace: tienda
+data:
+  POSTGRES_DB: cafetsic
+  DB_HOST: postgres-svc
+  DB_PORT: "5432"

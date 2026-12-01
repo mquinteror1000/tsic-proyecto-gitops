@@ -1,0 +1,67 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init-sql
+  namespace: tienda
+data:
+  01-init.sql: |
+    CREATE TABLE IF NOT EXISTS productos (
+      id SERIAL PRIMARY KEY,
+      nombre VARCHAR(100) NOT NULL,
+      categoria VARCHAR(50) NOT NULL,
+      precio NUMERIC(10, 2) NOT NULL,
+      disponible BOOLEAN NOT NULL DEFAULT TRUE
+    );
+
+    CREATE TABLE IF NOT EXISTS pedidos (
+      id SERIAL PRIMARY KEY,
+      cliente_email VARCHAR(120) NOT NULL,
+      total NUMERIC(10, 2) NOT NULL,
+      estado VARCHAR(30) NOT NULL DEFAULT 'pendiente',
+      creado_en TIMESTAMP NOT NULL DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS pedido_items (
+      id SERIAL PRIMARY KEY,
+      pedido_id INT NOT NULL REFERENCES pedidos(id) ON DELETE CASCADE,
+      producto_id INT NOT NULL REFERENCES productos(id),
+      cantidad INT NOT NULL CHECK (cantidad > 0),
+      precio_unitario NUMERIC(10, 2) NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS lealtad_saldos (
+      cliente_email VARCHAR(120) PRIMARY KEY,
+      puntos INT NOT NULL DEFAULT 0,
+      actualizado_en TIMESTAMP NOT NULL DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS lealtad_movimientos (
+      id SERIAL PRIMARY KEY,
+      cliente_email VARCHAR(120) NOT NULL,
+      pedido_id INT,
+      puntos INT NOT NULL,
+      concepto VARCHAR(150) NOT NULL,
+      creado_en TIMESTAMP NOT NULL DEFAULT NOW()
+    );
+
+    INSERT INTO productos (nombre, categoria, precio) VALUES
+      ('Espresso Sencillo', 'Cafe Caliente', 35.00),
+      ('Espresso Doble', 'Cafe Caliente', 45.00),
+      ('Americano Chico', 'Cafe Caliente', 38.00),
+      ('Americano Grande', 'Cafe Caliente', 48.00),
+      ('Capuchino Clasico', 'Cafe Caliente', 55.00),
+      ('Latte Vainilla', 'Cafe Caliente', 60.00),
+      ('Latte Caramelo', 'Cafe Caliente', 62.00),
+      ('Moka Oscuro', 'Cafe Caliente', 64.00),
+      ('Flat White', 'Cafe Caliente', 58.00),
+      ('Chocolate Caliente UNAM', 'Bebidas Calientes', 56.00),
+      ('Te Chai Latte', 'Bebidas Calientes', 60.00),
+      ('Matcha Latte', 'Bebidas Calientes', 65.00),
+      ('Cold Brew', 'Bebidas Frias', 58.00),
+      ('Frappe Moka', 'Bebidas Frias', 68.00),
+      ('Frappe Caramelo', 'Bebidas Frias', 68.00),
+      ('Tisana Frutos Rojos', 'Bebidas Frias', 52.00),
+      ('Croissant de Mantequilla', 'Panaderia', 42.00),
+      ('Panque de Platano', 'Panaderia', 45.00),
+      ('Galleta Chispas de Chocolate', 'Panaderia', 32.00),
+      ('Bagel de Jamon y Queso', 'Alimentos', 75.00);
