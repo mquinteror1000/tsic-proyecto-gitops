@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: nginx:1.25-alpine
+          image: docker.io/mquinteror1000/tsic-frontend:96561244fa124c0b6f61e80f06fde04e17f3a153
           ports:
             - containerPort: 80
           resources:
