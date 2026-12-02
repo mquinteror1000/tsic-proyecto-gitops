@@ -11,13 +11,13 @@ spec:
       rules:
         # 1. Microservicio caído
         - alert: MicroservicioCaido
-          expr: up{namespace="tienda"} == 0 or or kube_deployment_status_replicas_available{namespace="tienda"} == 0
+          expr: up{namespace="tienda"} == 0 or kube_deployment_status_replicas_available{namespace="tienda"} == 0
           for: 1m
           labels:
             severity: critical
           annotations:
             summary: "Microservicio caído en tienda"
-            description: "El servicio {{ $labels.job }} (pod {{ $labels.pod }}) lleva más de 1 minuto caído."
+            description: "El servicio {{ if $labels.deployment }}{{ $labels.deployment }}{{ else }}{{ $labels.job }}{{ end }} en {{ $labels.namespace }} lleva más de 1 minuto caído."
 
         # 2. Pod reiniciándose repetidamente
         - alert: PodReiniciandoRepetidamente
