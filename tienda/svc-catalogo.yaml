@@ -49,6 +49,8 @@ kind: Service
 metadata:
   name: svc-catalogo-svc
   namespace: tienda
+  labels:
+    app: svc-catalogo
 spec:
   type: ClusterIP
   selector:

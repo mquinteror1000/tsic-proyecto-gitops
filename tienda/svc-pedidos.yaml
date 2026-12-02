@@ -52,6 +52,8 @@ kind: Service
 metadata:
   name: svc-pedidos-svc
   namespace: tienda
+  labels:
+    app: svc-pedidos
 spec:
   type: ClusterIP
   selector:

@@ -49,6 +49,8 @@ kind: Service
 metadata:
   name: svc-lealtad-svc
   namespace: tienda
+  labels:
+    app: svc-lealtad
 spec:
   type: ClusterIP
   selector:
