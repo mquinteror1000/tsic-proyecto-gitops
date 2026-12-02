@@ -11,7 +11,7 @@ spec:
       rules:
         # 1. Microservicio caído
         - alert: MicroservicioCaido
-          expr: up{namespace="tienda"} == 0
+          expr: up{namespace="tienda"} == 0 or or kube_deployment_status_replicas_available{namespace="tienda"} == 0
           for: 1m
           labels:
             severity: critical
