@@ -4,7 +4,7 @@ metadata:
   name: svc-lealtad
   namespace: tienda
 spec:
-  replicas: 1
+  replicas: 3
   selector:
     matchLabels:
       app: svc-lealtad
