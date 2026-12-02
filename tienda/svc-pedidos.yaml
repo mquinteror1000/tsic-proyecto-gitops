@@ -22,6 +22,14 @@ spec:
           env:
             - name: LEALTAD_URL
               value: http://svc-lealtad-svc:5000
+            - name: OTEL_SERVICE_NAME
+              value: "svc-pedidos"
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: "http://tempo.monitoring.svc.cluster.local:4318"
+            - name: OTEL_EXPORTER_OTLP_PROTOCOL
+              value: "http/protobuf"
+            - name: OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED
+              value: "true"
           envFrom:
             - configMapRef:
                 name: postgres-config
