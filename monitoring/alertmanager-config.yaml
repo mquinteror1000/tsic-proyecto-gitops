@@ -1,0 +1,32 @@
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: cafetsic-telegram
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  route:
+    receiver: telegram-equipo
+    groupWait: 15s
+    groupInterval: 1m
+    repeatInterval: 1h
+    matchers:
+      - name: severity
+        matchType: "=~"
+        value: "warning|critical"
+  receivers:
+    - name: telegram-equipo
+      telegramConfigs:
+        - botToken:
+            name: telegram-bot-secret
+            key: bot-token
+          chatID: -5321887953
+          sendResolved: true
+          parseMode: HTML
+          message: |
+            <b>[{{ .Status | toUpper }}]</b> {{ .CommonLabels.alertname }}
+            <b>Severidad:</b> {{ .CommonLabels.severity }}
+            <b>Namespace:</b> {{ .CommonLabels.namespace }}
+            <b>Servicio:</b> {{ or .CommonLabels.service .CommonLabels.job .CommonLabels.node "cluster" }}
+            <b>Detalle:</b> {{ (index .Alerts 0).Annotations.description }}

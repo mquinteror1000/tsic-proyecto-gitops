@@ -1,0 +1,77 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cafetsic-alerts
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: cafetsic.rules
+      rules:
+        # 1. Microservicio caído
+        - alert: MicroservicioCaido
+          expr: up{namespace="tienda"} == 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Microservicio caído en tienda"
+            description: "El servicio {{ $labels.job }} (pod {{ $labels.pod }}) lleva más de 1 minuto caído."
+
+        # 2. Pod reiniciándose repetidamente
+        - alert: PodReiniciandoRepetidamente
+          expr: increase(kube_pod_container_status_restarts_total{namespace="tienda"}[15m]) > 3
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Pod con reinicios frecuentes"
+            description: "El pod {{ $labels.pod }} en {{ $labels.namespace }} se ha reiniciado más de 3 veces en 15 minutos."
+
+        # 3. Nodo NotReady
+        - alert: NodoNotReady
+          expr: kube_node_status_condition{condition="Ready",status="true"} == 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Nodo de Kubernetes NotReady"
+            description: "El nodo {{ $labels.node }} no está en estado Ready."
+
+        # 4. Disco del nodo arriba de 80%
+        - alert: DiscoNodoAlto
+          expr: (1 - (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay"})) * 100 > 80
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Uso de disco arriba del 80%"
+            description: "El nodo {{ $labels.instance }} ({{ $labels.mountpoint }}) superó el 80% de disco."
+
+        # 5. Errores 5xx arriba de 5% durante 5 minutos
+        - alert: Errores5xxAltos
+          expr: |
+            (
+              sum by (service) (rate(http_requests_total{status=~"5.."}[5m]))
+              /
+              sum by (service) (rate(http_requests_total[5m]))
+            ) * 100 > 5
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Tasa de errores 5xx > 5%"
+            description: "El servicio {{ $labels.service }} supera el 5% de errores 5xx en los últimos 5 minutos."
+
+        # 6. Alerta de negocio: 0 pedidos en 10 min
+        - alert: SinPedidosEn10Minutos
+          expr: increase(cafetsic_pedidos_creados_total[10m]) == 0
+          for: 10m
+          labels:
+            severity: warning
+            service: svc-pedidos
+            namespace: tienda
+          annotations:
+            summary: "0 pedidos en 10 minutos"
+            description: "Cafetería TSIC no ha registrado pedidos nuevos en los últimos 10 minutos."
