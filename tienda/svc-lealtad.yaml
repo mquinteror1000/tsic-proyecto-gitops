@@ -1,27 +1,27 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: svc-catalogo
+  name: svc-lealtad
   namespace: tienda
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
-      app: svc-catalogo
+      app: svc-lealtad
   template:
     metadata:
       labels:
-        app: svc-catalogo
+        app: svc-lealtad
     spec:
       containers:
-        - name: svc-catalogo
-          image: docker.io/mquinteror1000/tsic-svc-catalogo:388b9bcb7c46956fdc24a4cd0db5d567d41ebe25
+        - name: svc-lealtad
+          image: docker.io/mquinteror1000/tsic-svc-lealtad:388b9bcb7c46956fdc24a4cd0db5d567d41ebe25
           ports:
             - containerPort: 5000
               name: http
           env:
             - name: OTEL_SERVICE_NAME
-              value: "svc-catalogo"
+              value: "svc-lealtad"
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               value: "http://tempo.monitoring.svc.cluster.local:4318"
             - name: OTEL_EXPORTER_OTLP_PROTOCOL
@@ -56,14 +56,14 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: svc-catalogo-svc
+  name: svc-lealtad-svc
   namespace: tienda
   labels:
-    app: svc-catalogo
+    app: svc-lealtad
 spec:
   type: ClusterIP
   selector:
-    app: svc-catalogo
+    app: svc-lealtad
   ports:
     - name: http
       port: 5000
