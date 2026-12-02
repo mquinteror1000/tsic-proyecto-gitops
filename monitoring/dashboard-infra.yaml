@@ -1,0 +1,53 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dashboard-cafetsic-infra
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  cafetsic-infra.json: |-
+    {
+      "uid": "cafetsic-infra",
+      "title": "Cafeteria TSIC - 1. Infraestructura",
+      "tags": ["cafetsic", "infraestructura"],
+      "timezone": "browser",
+      "schemaVersion": 39,
+      "refresh": "30s",
+      "panels": [
+        {
+          "id": 1,
+          "type": "stat",
+          "title": "Nodos Ready",
+          "gridPos": { "h": 6, "w": 6, "x": 0, "y": 0 },
+          "targets": [{ "expr": "sum(kube_node_status_condition{condition=\"Ready\",status=\"true\"})" }]
+        },
+        {
+          "id": 2,
+          "type": "gauge",
+          "title": "Uso de CPU del Cluster (%)",
+          "gridPos": { "h": 6, "w": 9, "x": 6, "y": 0 },
+          "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100 } },
+          "targets": [{ "expr": "100 - (avg(rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100)" }]
+        },
+        {
+          "id": 3,
+          "type": "gauge",
+          "title": "Uso de Memoria del Cluster (%)",
+          "gridPos": { "h": 6, "w": 9, "x": 15, "y": 0 },
+          "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100 } },
+          "targets": [{ "expr": "(1 - (sum(node_memory_MemAvailable_bytes) / sum(node_memory_MemTotal_bytes))) * 100" }]
+        },
+        {
+          "id": 4,
+          "type": "timeseries",
+          "title": "Uso de Disco por Nodo (%)",
+          "gridPos": { "h": 8, "w": 24, "x": 0, "y": 6 },
+          "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100 } },
+          "targets": [{
+            "expr": "(1 - (node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay\"})) * 100",
+            "legendFormat": "{{instance}} ({{mountpoint}})"
+          }]
+        }
+      ]
+    }

@@ -1,0 +1,50 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dashboard-cafetsic-negocio
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  cafetsic-negocio.json: |-
+    {
+      "uid": "cafetsic-negocio",
+      "title": "Cafeteria TSIC - 3. Negocio",
+      "tags": ["cafetsic", "negocio"],
+      "timezone": "browser",
+      "schemaVersion": 39,
+      "refresh": "15s",
+      "panels": [
+        {
+          "id": 1,
+          "type": "stat",
+          "title": "Pedidos Totales (Acumulado)",
+          "gridPos": { "h": 6, "w": 8, "x": 0, "y": 0 },
+          "targets": [{ "expr": "sum(cafetsic_pedidos_creados_total)" }]
+        },
+        {
+          "id": 2,
+          "type": "stat",
+          "title": "Pedidos en los Ultimos 10 Min",
+          "gridPos": { "h": 6, "w": 8, "x": 8, "y": 0 },
+          "targets": [{ "expr": "sum(increase(cafetsic_pedidos_creados_total[10m]))" }]
+        },
+        {
+          "id": 3,
+          "type": "stat",
+          "title": "Servicios Core Activos (Pedidos + Lealtad)",
+          "gridPos": { "h": 6, "w": 8, "x": 16, "y": 0 },
+          "targets": [{ "expr": "sum(up{job=~\"svc-pedidos-svc|svc-lealtad-svc\"})" }]
+        },
+        {
+          "id": 4,
+          "type": "timeseries",
+          "title": "Tendencia de Pedidos Creados (por 5m)",
+          "gridPos": { "h": 8, "w": 24, "x": 0, "y": 6 },
+          "targets": [{
+            "expr": "sum(increase(cafetsic_pedidos_creados_total[5m]))",
+            "legendFormat": "Pedidos creados"
+          }]
+        }
+      ]
+    }
