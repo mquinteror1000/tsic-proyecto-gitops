@@ -19,6 +19,15 @@ spec:
           ports:
             - containerPort: 5000
               name: http
+          env:
+            # Trazas OpenTelemetry (OTLP). Cambiar de backend = cambiar solo este endpoint.
+            # Interruptor de emergencia: OTEL_SDK_DISABLED "true" (el servicio sigue sin trazas).
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://tempo-cafetsic.monitoring.svc.cluster.local:4318
+            - name: OTEL_SERVICE_NAME
+              value: svc-lealtad
+            - name: OTEL_SDK_DISABLED
+              value: "false"
           envFrom:
             - configMapRef:
                 name: postgres-config
