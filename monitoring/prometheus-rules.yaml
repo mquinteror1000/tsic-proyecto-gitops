@@ -8,70 +8,96 @@ metadata:
 spec:
   groups:
     - name: cafetsic.rules
+      # Todas las reglas llevan equipo=cafetsic: es lo que la ruta de Telegram
+      # (alertmanager-config.yaml) usa para enviar SOLO las alertas del proyecto.
       rules:
-        # 1. Microservicio caído
+        # 1. Microservicio caído: el target no responde o el Deployment no tiene réplicas disponibles
         - alert: MicroservicioCaido
-          expr: up{namespace="tienda"} == 0 or kube_deployment_status_replicas_available{namespace="tienda"} == 0
+          expr: |
+            label_replace(up{namespace="tienda"}, "servicio", "$1", "service", "(.*)-svc") == 0
+            or
+            label_replace(kube_deployment_status_replicas_available{namespace="tienda"}, "servicio", "$1", "deployment", "(.*)") == 0
           for: 1m
           labels:
             severity: critical
+            equipo: cafetsic
           annotations:
             summary: "Microservicio caído en tienda"
-            description: "El servicio {{ if $labels.deployment }}{{ $labels.deployment }}{{ else }}{{ $labels.job }}{{ end }} en {{ $labels.namespace }} lleva más de 1 minuto caído."
+            description: "{{ $labels.servicio }} lleva más de 1 minuto sin responder o sin réplicas disponibles."
 
         # 2. Pod reiniciándose repetidamente
         - alert: PodReiniciandoRepetidamente
-          expr: increase(kube_pod_container_status_restarts_total{namespace="tienda"}[15m]) > 3
+          expr: |
+            label_replace(increase(kube_pod_container_status_restarts_total{namespace="tienda"}[15m]), "servicio", "$1", "container", "(.*)") > 3
           for: 1m
           labels:
             severity: warning
+            equipo: cafetsic
           annotations:
             summary: "Pod con reinicios frecuentes"
-            description: "El pod {{ $labels.pod }} en {{ $labels.namespace }} se ha reiniciado más de 3 veces en 15 minutos."
+            description: "El pod {{ $labels.pod }} se reinició {{ $value | printf \"%.0f\" }} veces en 15 minutos."
 
         # 3. Nodo NotReady
         - alert: NodoNotReady
-          expr: kube_node_status_condition{condition="Ready",status="true"} == 0
+          expr: |
+            label_replace(max by (node) (kube_node_status_condition{condition="Ready",status="true"}), "servicio", "$1", "node", "(.*)") == 0
           for: 1m
           labels:
             severity: critical
+            equipo: cafetsic
           annotations:
             summary: "Nodo de Kubernetes NotReady"
             description: "El nodo {{ $labels.node }} no está en estado Ready."
 
-        # 4. Disco del nodo arriba de 80%
+        # 4. Disco de un nodo (incluye pmaster, que es el servidor NFS) arriba de 80%
         - alert: DiscoNodoAlto
-          expr: (1 - (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay"})) * 100 > 80
+          expr: |
+            label_replace(
+              max by (instance, mountpoint) (
+                (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"}
+                   / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs"}) * 100
+              ) * on (instance) group_left (nodename) node_uname_info,
+              "servicio", "$1", "nodename", "(.*)"
+            ) > 80
           for: 5m
           labels:
             severity: warning
+            equipo: cafetsic
           annotations:
             summary: "Uso de disco arriba del 80%"
-            description: "El nodo {{ $labels.instance }} ({{ $labels.mountpoint }}) superó el 80% de disco."
+            description: "{{ $labels.nodename }} ({{ $labels.mountpoint }}) está al {{ $value | printf \"%.0f\" }}% de disco."
 
-        # 5. Errores 5xx arriba de 5% durante 5 minutos
+        # 5. Errores 5xx arriba de 5% durante 5 minutos.
+        #    Se excluyen /health y /metrics: las probes y el scrape generan muchos 200
+        #    que diluían el porcentaje real de errores de los usuarios.
         - alert: Errores5xxAltos
           expr: |
-            (
-              sum by (service) (rate(http_requests_total{status=~"5.."}[5m]))
-              /
-              sum by (service) (rate(http_requests_total[5m]))
-            ) * 100 > 5
+            label_replace(
+              (
+                sum by (namespace, exported_service) (rate(http_requests_total{namespace="tienda", status=~"5..", exported_endpoint!~"/health|/metrics"}[5m]))
+                /
+                sum by (namespace, exported_service) (rate(http_requests_total{namespace="tienda", exported_endpoint!~"/health|/metrics"}[5m]))
+              ) * 100,
+              "servicio", "$1", "exported_service", "(.*)"
+            ) > 5
           for: 5m
           labels:
             severity: critical
+            equipo: cafetsic
           annotations:
             summary: "Tasa de errores 5xx > 5%"
-            description: "El servicio {{ $labels.service }} supera el 5% de errores 5xx en los últimos 5 minutos."
+            description: "{{ $labels.servicio }} tiene {{ $value | printf \"%.1f\" }}% de respuestas 5xx en los últimos 5 minutos."
 
-        # 6. Alerta de negocio: 0 pedidos en 10 min
+        # 6. Alerta de negocio: 0 pedidos en 10 minutos (sumando todas las réplicas de svc-pedidos).
+        #    TODO: limitar al horario de servicio cuando se defina en reglas-de-negocio.
         - alert: SinPedidosEn10Minutos
-          expr: increase(cafetsic_pedidos_creados_total[10m]) == 0
-          for: 10m
+          expr: sum(increase(cafetsic_pedidos_creados_total{namespace="tienda"}[10m])) == 0
+          for: 1m
           labels:
             severity: warning
-            service: svc-pedidos
+            equipo: cafetsic
             namespace: tienda
+            servicio: svc-pedidos
           annotations:
             summary: "0 pedidos en 10 minutos"
             description: "Cafetería TSIC no ha registrado pedidos nuevos en los últimos 10 minutos."

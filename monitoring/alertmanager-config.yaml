@@ -8,10 +8,18 @@ metadata:
 spec:
   route:
     receiver: telegram-equipo
+    # Una notificación por tipo de alerta y namespace (antes se agrupaba solo por
+    # namespace y alertas distintas se mezclaban, dejando campos vacíos en el mensaje).
+    groupBy: ["alertname", "namespace"]
     groupWait: 15s
     groupInterval: 1m
     repeatInterval: 1h
+    # Solo las alertas del proyecto (prometheus-rules.yaml). Las reglas por defecto de
+    # kube-prometheus-stack siguen visibles en Alertmanager/Grafana, pero no van a Telegram.
     matchers:
+      - name: equipo
+        matchType: "="
+        value: cafetsic
       - name: severity
         matchType: "=~"
         value: "warning|critical"
@@ -25,8 +33,10 @@ spec:
           sendResolved: true
           parseMode: HTML
           message: |
-            <b>[{{ .Status | toUpper }}]</b> {{ .CommonLabels.alertname }}
-            <b>Severidad:</b> {{ .CommonLabels.severity }}
-            <b>Namespace:</b> {{ .CommonLabels.namespace }}
-            <b>Servicio:</b> {{ or .CommonLabels.service .CommonLabels.job .CommonLabels.node "cluster" }}
-            <b>Detalle:</b> {{ (index .Alerts 0).Annotations.description }}
+            {{ if eq .Status "firing" }}🔥{{ else }}✅{{ end }} <b>[{{ .Status | toUpper }}] {{ .CommonLabels.alertname }}</b>
+            {{ range .Alerts }}
+            <b>Severidad:</b> {{ .Labels.severity }}
+            <b>Namespace:</b> {{ or .Labels.namespace "cluster" }}
+            <b>Servicio:</b> {{ or .Labels.servicio .Labels.service .Labels.node "cluster" }}
+            <b>Detalle:</b> {{ .Annotations.description }}
+            {{ end }}
