@@ -1,0 +1,30 @@
+# Entrada publica SOLO para las trazas del navegador (frontend-web -> Tempo).
+#   https://cafetsic.com/otlp/v1/traces  ->  tempo-cafetsic:4318/v1/traces
+# Mismo dominio que la tienda: el navegador no necesita CORS, y como este Ingress no manda
+# cabeceras CORS, otros sitios no pueden enviar trazas desde un navegador.
+# Protecciones: una sola ruta exacta (no se expone la API de consulta de Tempo, :3200),
+# cuerpo maximo 256 KB y limite de peticiones. Ojo: detras de cloudflared el ingress ve la IP
+# del pod de cloudflared, asi que el limite por IP funciona como tope global (~2 pods x 10 rps).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: otlp-navegador
+  namespace: monitoring
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /v1/traces
+    nginx.ingress.kubernetes.io/proxy-body-size: 256k
+    nginx.ingress.kubernetes.io/limit-rps: "10"
+    nginx.ingress.kubernetes.io/limit-burst-multiplier: "3"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: cafetsic.com
+      http:
+        paths:
+          - path: /otlp/v1/traces
+            pathType: Exact
+            backend:
+              service:
+                name: tempo-cafetsic
+                port:
+                  number: 4318

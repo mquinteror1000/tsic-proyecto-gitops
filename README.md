@@ -214,6 +214,7 @@ credenciales, en Secrets creados a mano.
 
 ## Monitoreo y alertas (`monitoring/`)
 
+- **Trazas del navegador** (`otlp-ingress.yaml`): `cafetsic.com/otlp/v1/traces` → Tempo (solo esa ruta, cuerpo ≤ 256 KB, límite de peticiones). El frontend se registra en Tempo como `frontend-web`.
 - **ServiceMonitors** (`servicemonitors.yaml`): frontend, svc-catalogo, svc-pedidos y svc-lealtad.
 - **Dashboards** (ConfigMaps con el JSON del dashboard, cargados por el sidecar de Grafana):
 
