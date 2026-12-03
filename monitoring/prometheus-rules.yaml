@@ -67,26 +67,28 @@ spec:
             summary: "Uso de disco arriba del 80%"
             description: "{{ $labels.nodename }} ({{ $labels.mountpoint }}) está al {{ $value | printf \"%.0f\" }}% de disco."
 
-        # 5. Errores 5xx arriba de 5% durante 5 minutos.
+        # 5. Errores 5xx arriba de 5% (ventana de 2 min) sostenido 1 minuto.
+        #    Ventana corta a propósito: avisa en ~2 min y manda "resuelto" ~2-3 min después de
+        #    corregir (con 5m/5m tardaba ~10 min en disparar y ~5 en resolver; la Demo 3 dura 4).
         #    Se excluyen /health y /metrics: las probes y el scrape generan muchos 200
         #    que diluían el porcentaje real de errores de los usuarios.
         - alert: Errores5xxAltos
           expr: |
             label_replace(
               (
-                sum by (namespace, exported_service) (rate(http_requests_total{namespace="tienda", status=~"5..", exported_endpoint!~"/health|/metrics"}[5m]))
+                sum by (namespace, exported_service) (rate(http_requests_total{namespace="tienda", status=~"5..", exported_endpoint!~"/health|/metrics"}[2m]))
                 /
-                sum by (namespace, exported_service) (rate(http_requests_total{namespace="tienda", exported_endpoint!~"/health|/metrics"}[5m]))
+                sum by (namespace, exported_service) (rate(http_requests_total{namespace="tienda", exported_endpoint!~"/health|/metrics"}[2m]))
               ) * 100,
               "servicio", "$1", "exported_service", "(.*)"
             ) > 5
-          for: 5m
+          for: 1m
           labels:
             severity: critical
             equipo: cafetsic
           annotations:
             summary: "Tasa de errores 5xx > 5%"
-            description: "{{ $labels.servicio }} tiene {{ $value | printf \"%.1f\" }}% de respuestas 5xx en los últimos 5 minutos."
+            description: "{{ $labels.servicio }} tiene {{ $value | printf \"%.1f\" }}% de respuestas 5xx en los últimos 2 minutos."
 
         # 6. Alerta de negocio: 0 pedidos en 10 minutos DURANTE EL HORARIO DE SERVICIO
         #    (reglas de negocio: 07:00 a 11:00 hora del centro de México = 13:00 a 17:00 UTC;

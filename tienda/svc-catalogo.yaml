@@ -28,6 +28,9 @@ spec:
               value: svc-catalogo
             - name: OTEL_SDK_DISABLED
               value: "false"
+            # Demo 3: % de peticiones /api/ que responden 500 (0 = apagado). Cambiar por commit.
+            - name: FALLA_5XX_PORCENTAJE
+              value: "0"
           envFrom:
             - configMapRef:
                 name: postgres-config

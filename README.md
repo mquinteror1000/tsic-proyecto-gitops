@@ -231,7 +231,7 @@ credenciales, en Secrets creados a mano.
 | PodReiniciandoRepetidamente | warning | más de 3 reinicios en 15 min |
 | NodoNotReady | critical | nodo sin condición Ready (1 min) |
 | DiscoNodoAlto | warning | disco de un nodo (incluye pmaster, servidor NFS) arriba de 80 % (5 min) |
-| Errores5xxAltos | critical | más de 5 % de respuestas 5xx durante 5 min |
+| Errores5xxAltos | critical | más de 5 % de respuestas 5xx (ventana 2 min) sostenido 1 min |
 | SinPedidosEn10Minutos | warning | 0 pedidos en 10 min **en horario de servicio** (7:00–11:00, hora de CDMX) |
 
 - **Telegram** (`alertmanager-config.yaml`): agrupa por alerta y namespace, envía alerta y
