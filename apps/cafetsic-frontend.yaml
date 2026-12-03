@@ -1,18 +1,25 @@
+# Frontend Angular + nginx (2 réplicas) y su Service
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: cafetsic-monitoring
+  name: cafetsic-frontend
   namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: cafetsic
 spec:
   project: default
   source:
     repoURL: https://github.com/mquinteror1000/tsic-proyecto-gitops.git
     targetRevision: main
-    path: monitoring
+    path: tienda
+    directory:
+      include: '{frontend-deployment.yaml,frontend-service.yaml}'
   destination:
     server: https://kubernetes.default.svc
-    namespace: monitoring
+    namespace: tienda
   syncPolicy:
     automated:
       prune: true
       selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

@@ -1,0 +1,25 @@
+# Microservicio de catálogo (menú)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cafetsic-svc-catalogo
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: cafetsic
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/mquinteror1000/tsic-proyecto-gitops.git
+    targetRevision: main
+    path: tienda
+    directory:
+      include: 'svc-catalogo.yaml'
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: tienda
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

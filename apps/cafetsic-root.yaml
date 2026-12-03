@@ -1,0 +1,29 @@
+# Raíz del patrón app-of-apps: una Application que despliega las demás Applications de esta carpeta.
+# Se aplica UNA sola vez a mano (arranque); desde ahí, agregar o quitar un archivo en apps/ crea o
+# elimina la Application correspondiente.
+#   kubectl apply -f apps/cafetsic-root.yaml
+#
+# Sin finalizer a propósito (ni aquí ni en las hijas): borrar una Application NO borra en cascada
+# los recursos que despliega. Así un error en apps/ no puede tumbar la tienda.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cafetsic-root
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: cafetsic
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/mquinteror1000/tsic-proyecto-gitops.git
+    targetRevision: main
+    path: apps
+    directory:
+      exclude: cafetsic-root.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

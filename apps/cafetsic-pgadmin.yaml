@@ -1,14 +1,19 @@
+# pgAdmin (pgadmin.cafetsic.com, protegido por Cloudflare Access)
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: cafetsic-tienda
+  name: cafetsic-pgadmin
   namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: cafetsic
 spec:
   project: default
   source:
     repoURL: https://github.com/mquinteror1000/tsic-proyecto-gitops.git
     targetRevision: main
     path: tienda
+    directory:
+      include: 'pgadmin*.yaml'
   destination:
     server: https://kubernetes.default.svc
     namespace: tienda
