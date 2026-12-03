@@ -1,0 +1,78 @@
+# Túnel de Cloudflare: publica TODOS los dominios (cafetsic.com, grafana., argocd., webhook.)
+# hacia ingress-nginx. Las reglas host -> servicio viven en el dashboard de Cloudflare.
+# Aplicar (Argo no sincroniza plataforma/):  kubectl apply -f plataforma/cloudflared.yaml
+# El Secret con el token se crea a mano y nunca va a Git:
+#   kubectl -n cloudflared create secret generic cloudflared-tunnel-token --from-literal=token='<TOKEN>'
+# Antes vivía en proyecto-test (ambiente de entrenamiento tsic-sample); se movió aquí para que
+# borrar ese ambiente no tumbara los dominios.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cloudflared
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloudflared
+  namespace: cloudflared
+  labels:
+    app: cloudflared
+spec:
+  # 2 conectores en nodos distintos: si un worker cae, los dominios siguen arriba
+  replicas: 2
+  selector:
+    matchLabels:
+      app: cloudflared
+  template:
+    metadata:
+      labels:
+        app: cloudflared
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    app: cloudflared
+      containers:
+        - name: cloudflared
+          # Fijada por digest (la misma que corría en proyecto-test); antes era :latest
+          image: docker.io/cloudflare/cloudflared@sha256:55c7e3e8d89d5e8d20b75a82f3602cbf98e06db406e73e282073cfdc5a9a3af6
+          args:
+            - tunnel
+            - --no-autoupdate
+            - --metrics
+            - 0.0.0.0:2000
+            - run
+          env:
+            - name: TUNNEL_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: cloudflared-tunnel-token
+                  key: token
+          ports:
+            - name: metrics
+              containerPort: 2000
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 2000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /ready
+              port: 2000
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 300m
+              memory: 192Mi

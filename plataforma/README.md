@@ -24,6 +24,9 @@ de Helm y la StorageClass, para poder reproducir la instalación y fijar version
 | Tekton Pipelines | v0.65.2 (release YAML) | — | tekton-pipelines | — |
 | Tekton Triggers | v0.30.1 (release YAML) | — | tekton-pipelines | — |
 
+Túnel de Cloudflare (todos los dominios): [cloudflared.yaml](cloudflared.yaml), namespace `cloudflared`,
+2 conectores fijados por digest. Se aplica con `kubectl apply -f`.
+
 StorageClass por defecto: [storageclass-nfs-csi.yaml](storageclass-nfs-csi.yaml)
 (servidor NFS en `pmaster:/srv/nfs/k8s`).
 
@@ -62,7 +65,7 @@ fuente de verdad y lo instalado coincide con Git.
 | tekton-pipelines | `dockerhub-kaniko` | `.dockerconfigjson` | kaniko (push a Docker Hub) |
 | tekton-pipelines | `dockerhub-credentials` | `username`, `password` | pipelines |
 | tekton-pipelines | `github-credentials` | `username`, `password` | task que actualiza el repo GitOps |
-| proyecto-test | `cloudflared-tunnel-token` | `token` | túnel de Cloudflare (todos los dominios) |
+| cloudflared | `cloudflared-tunnel-token` | `token` | túnel de Cloudflare (todos los dominios), ver [cloudflared.yaml](cloudflared.yaml) |
 
 Ejemplo (los valores reales nunca se escriben en este repo):
 
@@ -82,6 +85,11 @@ kubectl -n tienda create secret generic cafetsic-auth-secret \
   en `monitoring/`), así que el PVC guarda usuarios, preferencias y lo creado desde la UI.
 - **Métricas del plano de control desactivadas** (etcd, scheduler, controller-manager,
   kube-proxy): kubeadm las expone solo en `127.0.0.1`, lo que generaba alertas falsas permanentes.
+- **Ambiente de entrenamiento retirado (2026-12-03):** se borraron `proyecto-test`
+  (sample.cafetsic.com, pgadmin.cafetsic.com, su Postgres `sampledb` y la BD `grafana` ya sin uso),
+  la app Argo `tsic-sample-demo` y los pipelines/triggers de Tekton de tsic-sample. cafetsic.com
+  nunca usó ese Postgres: tiene el suyo en `tienda/postgres-0`. Respaldos en
+  `pmaster:/root/respaldos/limpieza-sample-20261203-1045/`.
 - **firewalld**: el puerto 9100/tcp (node-exporter) está abierto para 172.27.0.0/16 y
   10.244.0.0/16 en los 4 nodos, mediante el playbook de Ansible
   `/root/ansible-proyecto/monitoreo/p-01-abrir-puerto-node-exporter.yml` en el hipervisor fed45.
