@@ -10,7 +10,10 @@ data:
     {
       "uid": "cafetsic-infra",
       "title": "Cafeteria TSIC - 1. Infraestructura",
-      "tags": ["cafetsic", "infraestructura"],
+      "tags": [
+        "cafetsic",
+        "infraestructura"
+      ],
       "timezone": "browser",
       "schemaVersion": 39,
       "refresh": "30s",
@@ -19,35 +22,154 @@ data:
           "id": 1,
           "type": "stat",
           "title": "Nodos Ready",
-          "gridPos": { "h": 6, "w": 6, "x": 0, "y": 0 },
-          "targets": [{ "expr": "sum(kube_node_status_condition{condition=\"Ready\",status=\"true\"})" }]
+          "gridPos": {
+            "h": 6,
+            "w": 6,
+            "x": 0,
+            "y": 0
+          },
+          "targets": [
+            {
+              "expr": "sum(kube_node_status_condition{condition=\"Ready\",status=\"true\"})"
+            }
+          ]
         },
         {
           "id": 2,
           "type": "gauge",
           "title": "Uso de CPU del Cluster (%)",
-          "gridPos": { "h": 6, "w": 9, "x": 6, "y": 0 },
-          "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100 } },
-          "targets": [{ "expr": "100 - (avg(rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100)" }]
+          "gridPos": {
+            "h": 6,
+            "w": 9,
+            "x": 6,
+            "y": 0
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "min": 0,
+              "max": 100
+            }
+          },
+          "targets": [
+            {
+              "expr": "100 - (avg(rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100)"
+            }
+          ]
         },
         {
           "id": 3,
           "type": "gauge",
           "title": "Uso de Memoria del Cluster (%)",
-          "gridPos": { "h": 6, "w": 9, "x": 15, "y": 0 },
-          "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100 } },
-          "targets": [{ "expr": "(1 - (sum(node_memory_MemAvailable_bytes) / sum(node_memory_MemTotal_bytes))) * 100" }]
+          "gridPos": {
+            "h": 6,
+            "w": 9,
+            "x": 15,
+            "y": 0
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "min": 0,
+              "max": 100
+            }
+          },
+          "targets": [
+            {
+              "expr": "(1 - (sum(node_memory_MemAvailable_bytes) / sum(node_memory_MemTotal_bytes))) * 100"
+            }
+          ]
         },
         {
           "id": 4,
           "type": "timeseries",
           "title": "Uso de Disco por Nodo (%)",
-          "gridPos": { "h": 8, "w": 24, "x": 0, "y": 6 },
-          "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100 } },
-          "targets": [{
-            "expr": "(1 - (node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay\"})) * 100",
-            "legendFormat": "{{instance}} ({{mountpoint}})"
-          }]
+          "gridPos": {
+            "h": 8,
+            "w": 24,
+            "x": 0,
+            "y": 6
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "min": 0,
+              "max": 100
+            }
+          },
+          "targets": [
+            {
+              "expr": "(1 - (node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay\"})) * 100",
+              "legendFormat": "{{instance}} ({{mountpoint}})"
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "type": "stat",
+          "title": "Pods con Problemas (sin CI)",
+          "gridPos": {
+            "h": 8,
+            "w": 6,
+            "x": 0,
+            "y": 14
+          },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 1
+                  }
+                ]
+              }
+            }
+          },
+          "targets": [
+            {
+              "expr": "sum(kube_pod_status_phase{phase=~\"Pending|Failed|Unknown\",namespace!~\"tekton.*\"}) or vector(0)"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "type": "timeseries",
+          "title": "Pods Running por Namespace",
+          "gridPos": {
+            "h": 8,
+            "w": 9,
+            "x": 6,
+            "y": 14
+          },
+          "targets": [
+            {
+              "expr": "count by (namespace) (kube_pod_status_phase{phase=\"Running\"} == 1)",
+              "legendFormat": "{{namespace}}"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "type": "timeseries",
+          "title": "Pods Running por Nodo",
+          "gridPos": {
+            "h": 8,
+            "w": 9,
+            "x": 15,
+            "y": 14
+          },
+          "targets": [
+            {
+              "expr": "count by (node) (kube_pod_info{node!=\"\"} * on (namespace, pod) group_left() (kube_pod_status_phase{phase=\"Running\"} == 1))",
+              "legendFormat": "{{node}}"
+            }
+          ]
         }
       ]
     }

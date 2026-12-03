@@ -10,7 +10,10 @@ data:
     {
       "uid": "cafetsic-app",
       "title": "Cafeteria TSIC - 2. Aplicacion y Microservicios",
-      "tags": ["cafetsic", "aplicacion"],
+      "tags": [
+        "cafetsic",
+        "aplicacion"
+      ],
       "timezone": "browser",
       "schemaVersion": 39,
       "refresh": "15s",
@@ -19,43 +22,132 @@ data:
           "id": 1,
           "type": "stat",
           "title": "Targets UP (tienda)",
-          "gridPos": { "h": 6, "w": 8, "x": 0, "y": 0 },
-          "targets": [{ "expr": "sum(up{namespace=\"tienda\"})" }]
+          "gridPos": {
+            "h": 6,
+            "w": 8,
+            "x": 0,
+            "y": 0
+          },
+          "targets": [
+            {
+              "expr": "sum(up{namespace=\"tienda\"})"
+            }
+          ]
         },
         {
           "id": 2,
           "type": "stat",
           "title": "Reinicios de Pods (15m)",
-          "gridPos": { "h": 6, "w": 8, "x": 8, "y": 0 },
-          "targets": [{ "expr": "sum(increase(kube_pod_container_status_restarts_total{namespace=\"tienda\"}[15m]))" }]
+          "gridPos": {
+            "h": 6,
+            "w": 8,
+            "x": 8,
+            "y": 0
+          },
+          "targets": [
+            {
+              "expr": "sum(increase(kube_pod_container_status_restarts_total{namespace=\"tienda\"}[15m]))"
+            }
+          ]
         },
         {
           "id": 3,
           "type": "stat",
           "title": "Porcentaje Errores 5xx (5m)",
-          "gridPos": { "h": 6, "w": 8, "x": 16, "y": 0 },
-          "fieldConfig": { "defaults": { "unit": "percent" } },
-          "targets": [{ "expr": "(sum(rate(http_requests_total{status=~\"5..\"}[5m])) / sum(rate(http_requests_total[5m]))) * 100 or vector(0)" }]
+          "gridPos": {
+            "h": 6,
+            "w": 8,
+            "x": 16,
+            "y": 0
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent"
+            }
+          },
+          "targets": [
+            {
+              "expr": "(sum(rate(http_requests_total{namespace=\"tienda\",status=~\"5..\"}[5m])) / sum(rate(http_requests_total{namespace=\"tienda\"}[5m]))) * 100 or vector(0)"
+            }
+          ]
         },
         {
           "id": 4,
           "type": "timeseries",
           "title": "Peticiones HTTP por Segundo (req/s)",
-          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 6 },
-          "targets": [{
-            "expr": "sum by (job, status) (rate(http_requests_total{namespace=\"tienda\"}[5m]))",
-            "legendFormat": "{{job}} [{{status}}]"
-          }]
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 6
+          },
+          "targets": [
+            {
+              "expr": "sum by (job, status) (rate(http_requests_total{namespace=\"tienda\"}[5m]))",
+              "legendFormat": "{{job}} [{{status}}]"
+            }
+          ]
         },
         {
           "id": 5,
           "type": "timeseries",
           "title": "Replicas Disponibles por Deployment",
-          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 6 },
-          "targets": [{
-            "expr": "kube_deployment_status_replicas_available{namespace=\"tienda\"}",
-            "legendFormat": "{{deployment}}"
-          }]
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 6
+          },
+          "targets": [
+            {
+              "expr": "kube_deployment_status_replicas_available{namespace=\"tienda\"}",
+              "legendFormat": "{{deployment}}"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "type": "timeseries",
+          "title": "Latencia p95 por Servicio (s)",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 14
+          },
+          "targets": [
+            {
+              "expr": "histogram_quantile(0.95, sum by (le, exported_service) (rate(http_request_duration_seconds_bucket{namespace=\"tienda\"}[5m])))",
+              "legendFormat": "{{exported_service}} p95"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s"
+            }
+          }
+        },
+        {
+          "id": 7,
+          "type": "timeseries",
+          "title": "Errores 5xx por Servicio (req/s)",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 14
+          },
+          "targets": [
+            {
+              "expr": "sum by (exported_service) (rate(http_requests_total{namespace=\"tienda\",status=~\"5..\"}[5m])) or on() vector(0)",
+              "legendFormat": "{{exported_service}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps"
+            }
+          }
         }
       ]
     }
