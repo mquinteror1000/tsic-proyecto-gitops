@@ -4,10 +4,17 @@
 alloy:
   configMap:
     content: |
+      // Alloy corre como DaemonSet: cada instancia lee SOLO los pods de su propio nodo
+      // (HOSTNAME = spec.nodeName, lo inyecta el chart). Antes las 3 instancias leian
+      // todos los pods: logs triplicados, throttling contra la API y pods nuevos sin leer.
       discovery.kubernetes "pods" {
         role = "pod"
         namespaces {
           names = ["tienda"]
+        }
+        selectors {
+          role  = "pod"
+          field = "spec.nodeName=" + sys.env("HOSTNAME")
         }
       }
 
@@ -43,8 +50,8 @@ alloy:
       }
   resources:
     limits:
-      cpu: 150m
+      cpu: 400m        # con 150m pasaba ~23% del tiempo estrangulado y fallaba su readiness
       memory: 192Mi
     requests:
-      cpu: 25m
+      cpu: 50m
       memory: 64Mi
