@@ -1,0 +1,11 @@
+# Release: argocd | namespace: argocd | chart: argo-cd-10.20.0
+# Aplicar: helm upgrade --install argocd argo/argo-cd -n argocd --version 10.20.0 -f plataforma/helm/argocd-values.yaml
+# Solo values propios (helm get values). Credenciales: nunca aqui, solo nombres de Secrets.
+configs:
+  params:
+    server.insecure: true
+server:
+  ingress:
+    enabled: true
+    hostname: argocd.cafetsic.com
+    ingressClassName: nginx

@@ -1,0 +1,83 @@
+# Plataforma: componentes instalados con Helm
+
+Esta carpeta respalda **cómo está instalada la plataforma** del clúster de cafetsic.com.
+Argo CD **no** la sincroniza: solo observa `tienda/` y `monitoring/`. Aquí viven los values
+de Helm y la StorageClass, para poder reproducir la instalación y fijar versiones.
+
+> **Regla:** ningún secreto en Git. Los values solo nombran Secrets (`existingSecret`, etc.);
+> los Secrets se crean a mano en el clúster (ver abajo).
+
+## Versiones fijadas
+
+| Componente | Chart / versión | App | Namespace | Values |
+|---|---|---|---|---|
+| Kubernetes (kubeadm) | v1.30.14 | — | — | — |
+| Nodos | Rocky Linux 10.3, containerd 2.4.2 | — | — | — |
+| CNI flannel | v0.28.10 | — | kube-flannel | — |
+| kube-prometheus-stack | 94.3.0 | operator v0.95.2 | monitoring | [monitoring-values.yaml](helm/monitoring-values.yaml) |
+| Loki | 7.7.0 | 3.6.20 | monitoring | [loki-values.yaml](helm/loki-values.yaml) |
+| Grafana Alloy | 1.16.0 | v1.22.0 | monitoring | [alloy-values.yaml](helm/alloy-values.yaml) |
+| Argo CD | argo-cd 10.20.0 | v3.6.3 | argocd | [argocd-values.yaml](helm/argocd-values.yaml) |
+| ingress-nginx | 4.15.1 | 1.15.1 | ingress-nginx | [ingress-nginx-values.yaml](helm/ingress-nginx-values.yaml) |
+| csi-driver-nfs | 4.13.6 | 4.13.6 | kube-system | [csi-driver-nfs-values.yaml](helm/csi-driver-nfs-values.yaml) |
+| Tekton Pipelines | v0.65.2 (release YAML) | — | tekton-pipelines | — |
+| Tekton Triggers | v0.30.1 (release YAML) | — | tekton-pipelines | — |
+
+StorageClass por defecto: [storageclass-nfs-csi.yaml](storageclass-nfs-csi.yaml)
+(servidor NFS en `pmaster:/srv/nfs/k8s`).
+
+## Repos de Helm
+
+```bash
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+helm repo add grafana              https://grafana.github.io/helm-charts
+helm repo add argo                 https://argoproj.github.io/argo-helm
+helm repo add ingress-nginx        https://kubernetes.github.io/ingress-nginx
+helm repo add csi-driver-nfs       https://kubernetes-csi.github.io/csi-driver-nfs
+helm repo update
+```
+
+## Cómo aplicar un cambio
+
+1. Editar el values en esta carpeta y hacer commit.
+2. Desde un checkout del repo en pmaster, aplicar el comando de la cabecera del archivo. Ejemplo:
+
+```bash
+helm upgrade --install monitoring prometheus-community/kube-prometheus-stack \
+  -n monitoring --version 94.3.0 -f plataforma/helm/monitoring-values.yaml
+```
+
+Usar siempre `--version` y `-f`, **no** `--reuse-values` ni `--set`: así el archivo es la
+fuente de verdad y lo instalado coincide con Git.
+
+## Secrets que se crean a mano (no viven en Git)
+
+| Namespace | Secret | Llaves | Lo usa |
+|---|---|---|---|
+| monitoring | `grafana-admin-secret` | `admin-user`, `admin-password` | Grafana (login admin) |
+| monitoring | `telegram-bot-secret` | `bot-token` | AlertmanagerConfig `cafetsic-telegram` |
+| tienda | `postgres-secret` | `POSTGRES_USER`, `POSTGRES_PASSWORD` | Postgres y los 3 microservicios |
+| tekton-pipelines | `dockerhub-kaniko` | `.dockerconfigjson` | kaniko (push a Docker Hub) |
+| tekton-pipelines | `dockerhub-credentials` | `username`, `password` | pipelines |
+| tekton-pipelines | `github-credentials` | `username`, `password` | task que actualiza el repo GitOps |
+| proyecto-test | `cloudflared-tunnel-token` | `token` | túnel de Cloudflare (todos los dominios) |
+
+Ejemplo (los valores reales nunca se escriben en este repo):
+
+```bash
+kubectl -n monitoring create secret generic telegram-bot-secret --from-literal=bot-token='<TOKEN>'
+kubectl -n monitoring create secret generic grafana-admin-secret \
+  --from-literal=admin-user=admin --from-literal=admin-password='<PASSWORD>'
+```
+
+## Decisiones importantes
+
+- **Grafana y Prometheus en PVC** (nfs-csi). Grafana usa SQLite dentro de su PVC
+  (`monitoring-grafana`, 1Gi) con estrategia `Recreate` para que nunca haya dos pods escribiendo
+  la misma base. Los dashboards se provisionan desde Git (ConfigMaps `grafana_dashboard: "1"`
+  en `monitoring/`), así que el PVC guarda usuarios, preferencias y lo creado desde la UI.
+- **Métricas del plano de control desactivadas** (etcd, scheduler, controller-manager,
+  kube-proxy): kubeadm las expone solo en `127.0.0.1`, lo que generaba alertas falsas permanentes.
+- **firewalld**: el puerto 9100/tcp (node-exporter) está abierto para 172.27.0.0/16 y
+  10.244.0.0/16 en los 4 nodos, mediante el playbook de Ansible
+  `/root/ansible-proyecto/monitoreo/p-01-abrir-puerto-node-exporter.yml` en el hipervisor fed45.

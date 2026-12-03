@@ -1,0 +1,4 @@
+# Release: csi-driver-nfs | namespace: kube-system | chart: csi-driver-nfs-4.13.6
+# Aplicar: helm upgrade --install csi-driver-nfs csi-driver-nfs/csi-driver-nfs -n kube-system --version 4.13.6 -f plataforma/helm/csi-driver-nfs-values.yaml
+# Solo values propios (helm get values). Credenciales: nunca aqui, solo nombres de Secrets.
+kubeletDir: /var/lib/kubelet

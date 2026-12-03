@@ -1,0 +1,92 @@
+# Release: monitoring | namespace: monitoring | chart: kube-prometheus-stack-94.3.0
+# Aplicar: helm upgrade --install monitoring prometheus-community/kube-prometheus-stack -n monitoring --version 94.3.0 -f plataforma/helm/monitoring-values.yaml
+# Solo values propios (helm get values). Credenciales: nunca aqui, solo nombres de Secrets.
+# Decisiones:
+# - kubeControllerManager/kubeScheduler/kubeEtcd/kubeProxy desactivados: kubeadm los liga a
+#   127.0.0.1 y generaban TargetDown/etcdMembersDown falsos permanentes.
+# - alertmanagerConfigMatcherStrategy None: el AlertmanagerConfig (monitoring/) filtra por
+#   equipo=cafetsic, no por namespace.
+# - Grafana y Prometheus guardan sus datos en PVC (StorageClass nfs-csi), como pide la rúbrica.
+alertmanager:
+  alertmanagerSpec:
+    alertmanagerConfigMatcherStrategy:
+      type: None
+    alertmanagerConfigSelector: {}
+    resources:
+      limits:
+        cpu: 150m
+        memory: 128Mi
+      requests:
+        cpu: 25m
+        memory: 64Mi
+  enabled: true
+defaultRules:
+  rules:
+    etcd: false
+    kubeControllerManager: false
+    kubeProxy: false
+    kubeSchedulerAlerting: false
+    kubeSchedulerRecording: false
+grafana:
+  admin:
+    existingSecret: grafana-admin-secret
+    passwordKey: admin-password
+    userKey: admin-user
+  ingress:
+    enabled: true
+    hosts:
+    - grafana.cafetsic.com
+    ingressClassName: nginx
+  persistence:
+    enabled: true
+    type: pvc
+    storageClassName: nfs-csi
+    accessModes:
+    - ReadWriteOnce
+    size: 1Gi
+  readinessProbe:
+    failureThreshold: 5
+    httpGet:
+      path: /api/health
+      port: 3000
+    initialDelaySeconds: 10
+    periodSeconds: 10
+    timeoutSeconds: 10
+  resources:
+    limits:
+      cpu: 1000m
+      memory: 768Mi
+    requests:
+      cpu: 150m
+      memory: 256Mi
+  deploymentStrategy:
+    type: Recreate
+kubeControllerManager:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+kubeScheduler:
+  enabled: false
+prometheus:
+  prometheusSpec:
+    podMonitorSelectorNilUsesHelmValues: false
+    resources:
+      limits:
+        cpu: 600m
+        memory: 768Mi
+      requests:
+        cpu: 150m
+        memory: 384Mi
+    retention: 2d
+    serviceMonitorSelectorNilUsesHelmValues: false
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          accessModes:
+          - ReadWriteOnce
+          resources:
+            requests:
+              storage: 5Gi
+          storageClassName: nfs-csi
