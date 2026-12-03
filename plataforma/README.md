@@ -85,3 +85,23 @@ kubectl -n tienda create secret generic cafetsic-auth-secret \
 - **firewalld**: el puerto 9100/tcp (node-exporter) está abierto para 172.27.0.0/16 y
   10.244.0.0/16 en los 4 nodos, mediante el playbook de Ansible
   `/root/ansible-proyecto/monitoreo/p-01-abrir-puerto-node-exporter.yml` en el hipervisor fed45.
+
+## Observabilidad: métricas, logs y trazas
+
+| Señal | Quién la produce | Dónde se guarda | Cómo se ve en Grafana |
+|---|---|---|---|
+| Métricas | `/metrics` de los servicios, nginx-exporter, node-exporter | Prometheus (PVC) | dashboards `monitoring/dashboard-*.yaml` |
+| Logs (JSON) | stdout de los pods de `tienda` → Alloy (DaemonSet, cada instancia solo su nodo) | Loki | Explore → Loki |
+| Trazas | OpenTelemetry en los 3 microservicios (Flask, psycopg2, requests) → OTLP HTTP | Tempo (`tempo-cafetsic`, PVC 2Gi, 72h) | Explore → Tempo |
+
+- **Log → traza:** cada log JSON trae `trace_id`; el campo derivado *TraceID* del datasource
+  Loki abre la traza en Tempo. **Traza → logs:** desde un span, botón *Logs for this span*.
+- **Errores por servicio en Loki:**
+  `sum by (container) (count_over_time({namespace="tienda"} | json | level="ERROR" [1h]))`
+  o, para verlos: `{namespace="tienda", container="svc-pedidos"} | json | level="ERROR"`.
+- **Cambiar de Tempo a Jaeger** (u otro backend OTLP): solo cambia
+  `OTEL_EXPORTER_OTLP_ENDPOINT` en `tienda/svc-*.yaml`; el código no cambia.
+- **Interruptor de emergencia:** `OTEL_SDK_DISABLED: "true"` en el manifiesto del servicio
+  (commit + Argo). El servicio sigue funcionando, solo deja de mandar trazas. Si Tempo se cae,
+  los servicios siguen respondiendo y descartan spans en segundo plano.
+- **Rollback de Tempo:** `helm uninstall tempo -n monitoring` (el PVC `storage-tempo-cafetsic-0` se conserva).
