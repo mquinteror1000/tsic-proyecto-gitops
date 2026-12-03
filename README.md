@@ -68,17 +68,48 @@ flowchart TB
 
 ```text
 tsic-proyecto-gitops/
-├── apps/          # Applications de Argo CD (se aplican una vez; luego Argo se encarga)
+├── apps/          # Applications de Argo CD (app-of-apps: cafetsic-root + una por microservicio)
 ├── tienda/        # Deployments, Services, StatefulSet, Ingress, ConfigMaps de la tienda
 ├── monitoring/    # ServiceMonitors, PrometheusRule, AlertmanagerConfig, dashboards, datasources
 ├── plataforma/    # NO lo sincroniza Argo: values de Helm, StorageClass, cloudflared
 └── README.md
 ```
 
-| Application (Argo CD) | Carpeta | Namespace | Sync |
-|---|---|---|---|
-| `cafetsic-tienda` | `tienda/` | tienda | automático · prune · selfHeal |
-| `cafetsic-monitoring` | `monitoring/` | monitoring | automático · prune · selfHeal |
+### Argo CD: patrón app-of-apps
+
+`cafetsic-root` es la única Application que se aplica a mano (una vez). Despliega todas las
+Applications de `apps/`: **una por microservicio**, más la BD, el Ingress, pgAdmin y el monitoreo.
+Agregar o quitar un archivo en `apps/` crea o elimina su Application.
+
+```mermaid
+flowchart LR
+    root[cafetsic-root] --> fe[cafetsic-frontend]
+    root --> cat[cafetsic-svc-catalogo]
+    root --> ped[cafetsic-svc-pedidos]
+    root --> lea[cafetsic-svc-lealtad]
+    root --> pg[cafetsic-postgres]
+    root --> ing[cafetsic-ingress]
+    root --> pga[cafetsic-pgadmin]
+    root --> mon[cafetsic-monitoring]
+```
+
+| Application | Archivos que despliega | Namespace |
+|---|---|---|
+| `cafetsic-root` | `apps/*.yaml` (las demás Applications) | argocd |
+| `cafetsic-frontend` | `tienda/frontend-deployment.yaml`, `tienda/frontend-service.yaml` | tienda |
+| `cafetsic-svc-catalogo` | `tienda/svc-catalogo.yaml` | tienda |
+| `cafetsic-svc-pedidos` | `tienda/svc-pedidos.yaml` | tienda |
+| `cafetsic-svc-lealtad` | `tienda/svc-lealtad.yaml` | tienda |
+| `cafetsic-postgres` | `tienda/postgres-*.yaml` | tienda |
+| `cafetsic-ingress` | `tienda/ingress.yaml` | tienda |
+| `cafetsic-pgadmin` | `tienda/pgadmin*.yaml` | tienda |
+| `cafetsic-monitoring` | `monitoring/` | monitoring |
+
+- Todas con sincronización automática, `prune` y `selfHeal`: un cambio manual en el clúster se
+  revierte en segundos.
+- Cada Application filtra sus archivos de `tienda/` con `directory.include`. **Un archivo nuevo
+  en `tienda/` debe coincidir con el filtro de alguna Application** o Argo no lo desplegará.
+- Ninguna tiene *finalizer*: borrar una Application no borra en cascada lo que despliega.
 
 ## El clúster
 
@@ -156,8 +187,8 @@ kubectl -n tienda create secret generic cafetsic-auth-secret --from-literal=JWT_
 kubectl -n tienda create secret generic pgadmin-secret --from-literal=PGADMIN_DEFAULT_EMAIL='<EMAIL>' \
   --from-literal=PGADMIN_DEFAULT_PASSWORD='<PASSWORD>' --from-literal=DB_PASSWORD='<PASSWORD_ROL_PGADMIN>'
 
-# 7. Applications de Argo CD: desde aquí, todo lo demás lo despliega Argo
-kubectl apply -f apps/
+# 7. Raíz de Argo CD (app-of-apps): desde aquí, todo lo demás lo despliega Argo
+kubectl apply -f apps/cafetsic-root.yaml
 
 # 8. Tekton: ver el README del repo de la app (carpeta tekton/)
 ```
@@ -215,7 +246,7 @@ credenciales, en Secrets creados a mano.
 kubectl get nodes -o wide                                   # nodos Ready
 kubectl get deploy,svc,sts -n tienda                        # 4+ servicios + BD
 kubectl get pvc -A                                          # todos Bound
-kubectl -n argocd get applications                          # Synced / Healthy
+kubectl -n argocd get applications                          # 9 Applications Synced / Healthy
 kubectl -n tekton-pipelines get pipelinerun                 # corridas exitosas
 
 # BD persistente: borrar el pod y comprobar que los pedidos siguen ahí
