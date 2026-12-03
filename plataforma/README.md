@@ -62,6 +62,7 @@ fuente de verdad y lo instalado coincide con Git.
 | monitoring | `telegram-bot-secret` | `bot-token` | AlertmanagerConfig `cafetsic-telegram` |
 | tienda | `postgres-secret` | `POSTGRES_USER`, `POSTGRES_PASSWORD` | Postgres y los 3 microservicios |
 | tienda | `cafetsic-auth-secret` | `JWT_SECRET`, `TRABAJADORES_PASSWORD` | firma de sesiones (JWT) en los 3 microservicios; contraseña inicial de las cuentas de trabajadores |
+| tienda | `pgadmin-secret` | `PGADMIN_DEFAULT_EMAIL`, `PGADMIN_DEFAULT_PASSWORD`, `DB_PASSWORD` | pgAdmin (login web) y contraseña del rol de BD `pgadmin_cafetsic` |
 | tekton-pipelines | `dockerhub-kaniko` | `.dockerconfigjson` | kaniko (push a Docker Hub) |
 | tekton-pipelines | `dockerhub-credentials` | `username`, `password` | pipelines |
 | tekton-pipelines | `github-credentials` | `username`, `password` | task que actualiza el repo GitOps |
@@ -75,6 +76,20 @@ kubectl -n monitoring create secret generic grafana-admin-secret \
   --from-literal=admin-user=admin --from-literal=admin-password='<PASSWORD>'
 kubectl -n tienda create secret generic cafetsic-auth-secret \
   --from-literal=JWT_SECRET="$(openssl rand -hex 32)" --from-literal=TRABAJADORES_PASSWORD='<PASSWORD>'
+```
+
+Rol de BD de pgAdmin (se crea una vez, con la contraseña `DB_PASSWORD` del Secret; puede
+modificar datos pero no alterar ni borrar tablas):
+
+```sql
+CREATE ROLE pgadmin_cafetsic LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE CONNECTION LIMIT 5 PASSWORD '<DB_PASSWORD>';
+GRANT CONNECT ON DATABASE cafetsic TO pgadmin_cafetsic;
+GRANT USAGE ON SCHEMA public TO pgadmin_cafetsic;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO pgadmin_cafetsic;
+GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO pgadmin_cafetsic;
+-- tablas/secuencias que creen despues los microservicios (dueño = POSTGRES_USER):
+ALTER DEFAULT PRIVILEGES FOR ROLE <POSTGRES_USER> IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO pgadmin_cafetsic;
+ALTER DEFAULT PRIVILEGES FOR ROLE <POSTGRES_USER> IN SCHEMA public GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO pgadmin_cafetsic;
 ```
 
 ## Decisiones importantes
