@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: docker.io/mquinteror1000/tsic-frontend:97bf7b7a281ea4c01661c013fc716171bc63b95f
+          image: docker.io/mquinteror1000/tsic-frontend:06297df7e7fc1943e682e921583609dfec07002c
           ports:
             - containerPort: 80
               name: http
@@ -28,7 +28,7 @@ spec:
               memory: "128Mi"
         # Sidecar: traduce el stub_status de nginx (127.0.0.1:8080) a métricas Prometheus en :9113
         - name: nginx-exporter
-          image: docker.io/nginx/nginx-prometheus-exporter:1.4.2
+          image: docker.io/mquinteror1000/tsic-frontend:06297df7e7fc1943e682e921583609dfec07002c
           args:
             - --nginx.scrape-uri=http://127.0.0.1:8080/stub_status
           ports:
