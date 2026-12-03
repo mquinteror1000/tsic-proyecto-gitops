@@ -1,3 +1,5 @@
+# Datasource de logs (Loki). Los microservicios escriben JSON con "trace_id":
+# el campo derivado TraceID convierte ese valor en un enlace a la traza en Tempo.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -10,8 +12,16 @@ data:
     apiVersion: 1
     datasources:
       - name: Loki
+        uid: loki
         type: loki
         access: proxy
         url: http://loki.monitoring.svc.cluster.local:3100
         isDefault: false
         editable: true
+        jsonData:
+          derivedFields:
+            - name: TraceID
+              datasourceUid: tempo
+              matcherRegex: '"trace_id":\s*"([0-9a-f]{32})"'
+              url: '$${__value.raw}'
+              urlDisplayLabel: Ver traza en Tempo

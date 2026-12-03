@@ -1,0 +1,31 @@
+# Datasource de trazas (Tempo). Tempo 2.x responde consultas en :3200.
+# Traza -> logs: desde un span se abren en Loki los logs que tengan ese trace_id.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-datasource-tempo
+  namespace: monitoring
+  labels:
+    grafana_datasource: "1"
+data:
+  tempo-datasource.yaml: |-
+    apiVersion: 1
+    datasources:
+      - name: Tempo
+        uid: tempo
+        type: tempo
+        access: proxy
+        url: http://tempo-cafetsic.monitoring.svc.cluster.local:3200
+        isDefault: false
+        editable: false
+        jsonData:
+          tracesToLogsV2:
+            datasourceUid: loki
+            spanStartTimeShift: "-5m"
+            spanEndTimeShift: "5m"
+            customQuery: true
+            query: '{namespace="tienda"} |= "$${__span.traceId}"'
+          lokiSearch:
+            datasourceUid: loki
+          search:
+            hide: false

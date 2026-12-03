@@ -1,0 +1,52 @@
+# Release: tempo | namespace: monitoring | chart: tempo-1.24.4 (Tempo 2.9.0, modo binario único)
+# Aplicar: helm upgrade --install tempo grafana/tempo -n monitoring --version 1.24.4 -f plataforma/helm/tempo-values.yaml
+# Solo values propios. Credenciales: nunca aqui.
+#
+# Recibe trazas OTLP (HTTP 4318 / gRPC 4317) de los microservicios y del navegador (Ingress
+# /v1/traces en cafetsic.com) y las guarda en un PVC (nfs-csi). Grafana las consulta en :3200
+# (Tempo 2.x; el intento anterior apuntaba el datasource a :3100 y por eso no podia leerlas).
+# Nota: el chart grafana/tempo esta marcado como deprecated, pero 1.24.4 queda fijado y funciona.
+# fullnameOverride: el intento anterior dejo un PVC "storage-tempo-0"; con otro nombre el
+# StatefulSet crea su propio PVC limpio (storage-tempo-cafetsic-0) y no reutiliza ese WAL.
+fullnameOverride: tempo-cafetsic
+
+tempo:
+  retention: 72h
+  resources:
+    requests:
+      cpu: 50m
+      memory: 160Mi
+    limits:
+      cpu: 500m
+      memory: 640Mi
+  reportingEnabled: false      # sin telemetria de uso hacia Grafana Labs
+  receivers:
+    # (el chart siempre declara tambien jaeger/zipkin; anularlos rompe su plantilla)
+    otlp:
+      protocols:
+        grpc:
+          endpoint: "0.0.0.0:4317"
+        http:
+          endpoint: "0.0.0.0:4318"
+  storage:
+    trace:
+      backend: local
+      local:
+        path: /var/tempo/traces
+      wal:
+        path: /var/tempo/wal
+  metricsGenerator:
+    enabled: false
+
+persistence:
+  enabled: true
+  storageClassName: nfs-csi
+  accessModes:
+    - ReadWriteOnce
+  size: 2Gi
+
+# Prometheus vigila a Tempo (target en monitoring)
+serviceMonitor:
+  enabled: true
+  additionalLabels:
+    release: monitoring

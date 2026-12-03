@@ -16,6 +16,7 @@ de Helm y la StorageClass, para poder reproducir la instalación y fijar version
 | CNI flannel | v0.28.10 | — | kube-flannel | — |
 | kube-prometheus-stack | 94.3.0 | operator v0.95.2 | monitoring | [monitoring-values.yaml](helm/monitoring-values.yaml) |
 | Loki | 7.7.0 | 3.6.20 | monitoring | [loki-values.yaml](helm/loki-values.yaml) |
+| Grafana Tempo | tempo 1.24.4 (chart deprecated, fijado) | 2.9.0 | monitoring | [tempo-values.yaml](helm/tempo-values.yaml) |
 | Grafana Alloy | 1.16.0 | v1.22.0 | monitoring | [alloy-values.yaml](helm/alloy-values.yaml) |
 | Argo CD | argo-cd 10.20.0 | v3.6.3 | argocd | [argocd-values.yaml](helm/argocd-values.yaml) |
 | ingress-nginx | 4.15.1 | 1.15.1 | ingress-nginx | [ingress-nginx-values.yaml](helm/ingress-nginx-values.yaml) |
