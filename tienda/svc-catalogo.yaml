@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: svc-catalogo
-          image: docker.io/mquinteror1000/tsic-svc-catalogo:a640374d15f80396d7f2594eb61a502657217229
+          image: docker.io/mquinteror1000/tsic-svc-catalogo:c023b628e05bdbd43e9a3e83e58659a53a8e75ba
           ports:
             - containerPort: 5000
               name: http
