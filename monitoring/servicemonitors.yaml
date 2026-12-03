@@ -54,3 +54,24 @@ spec:
     - port: http
       path: /metrics
       interval: 15s
+---
+# Frontend (nginx): las métricas vienen del sidecar nginx-prometheus-exporter (puerto 9113),
+# que lee el stub_status interno de nginx (frontend/nginx.conf en el repo de la app).
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: frontend-sm
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  namespaceSelector:
+    matchNames:
+      - tienda
+  selector:
+    matchLabels:
+      app: frontend
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 15s

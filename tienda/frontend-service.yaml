@@ -3,10 +3,16 @@ kind: Service
 metadata:
   name: frontend-svc
   namespace: tienda
+  labels:
+    app: frontend   # el ServiceMonitor frontend-sm busca esta etiqueta
 spec:
   type: ClusterIP
   selector:
     app: frontend
   ports:
-    - port: 80
+    - name: http
+      port: 80
       targetPort: 80
+    - name: metrics   # sidecar nginx-prometheus-exporter
+      port: 9113
+      targetPort: 9113
