@@ -70,11 +70,9 @@ tempo:
       service_graphs:
         wait: 10s
         max_items: 5000
-        # Sin db.system: si no, Postgres salia dos veces (nodo "cafetsic" por db.name y nodo
-        # "postgresql" por db.system). Asi la base aparece una sola vez, con su nombre.
-        peer_attributes:
-          - peer.service
-          - db.name
+        # peer_attributes por defecto (peer.service, db.name, db.system). Postgres sale como dos
+        # nodos ("cafetsic" por db.name y "postgresql" por db.system) porque svc-catalogo no
+        # reporta db.name; quitar db.system escondia la arista svc-catalogo -> BD (probado).
   overrides:
     defaults:
       metrics_generator:
