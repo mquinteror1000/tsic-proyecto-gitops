@@ -1,0 +1,162 @@
+# pgAdmin: interfaz web de administración de la BD de cafetsic.com (pgadmin.cafetsic.com).
+# No forma parte de la rúbrica; es una herramienta del equipo.
+#
+# Seguridad:
+#   1) Cloudflare Access (Zero Trust) protege el dominio en el borde: sin pasar su verificación
+#      por correo nadie ve siquiera el login. El origen no es público (solo se llega por el túnel).
+#   2) Login propio de pgAdmin (Secret pgadmin-secret).
+#   3) Usuario de BD propio `pgadmin_cafetsic`: lee y modifica datos, NO altera ni borra tablas.
+#
+# Secret creado a mano (nunca en Git), llaves: PGADMIN_DEFAULT_EMAIL, PGADMIN_DEFAULT_PASSWORD,
+# DB_PASSWORD (contraseña del rol pgadmin_cafetsic). Ver plataforma/README.md.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pgadmin-servers
+  namespace: tienda
+data:
+  servers.json: |
+    {
+      "Servers": {
+        "1": {
+          "Name": "cafetsic.com (producción)",
+          "Group": "cafetsic",
+          "Host": "postgres-svc",
+          "Port": 5432,
+          "MaintenanceDB": "cafetsic",
+          "Username": "pgadmin_cafetsic",
+          "SSLMode": "prefer",
+          "Comment": "BD de la tienda. Usuario propio de pgAdmin: lee y modifica datos, no altera tablas."
+        }
+      }
+    }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pgadmin-data
+  namespace: tienda
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: nfs-csi
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pgadmin
+  namespace: tienda
+  labels:
+    app: pgadmin
+spec:
+  replicas: 1
+  # Recreate: nunca dos pods escribiendo la misma base SQLite de pgAdmin en el PVC
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: pgadmin
+  template:
+    metadata:
+      labels:
+        app: pgadmin
+    spec:
+      initContainers:
+        # pgAdmin corre como uid 5050; el directorio en NFS nace como root
+        - name: permisos
+          image: docker.io/library/busybox:1.36
+          command: ["sh", "-c", "chown -R 5050:5050 /var/lib/pgadmin"]
+          volumeMounts:
+            - name: datos
+              mountPath: /var/lib/pgadmin
+          resources:
+            requests:
+              cpu: 10m
+              memory: 8Mi
+            limits:
+              cpu: 100m
+              memory: 32Mi
+      containers:
+        - name: pgadmin
+          image: docker.io/dpage/pgadmin4:9.19.0
+          ports:
+            - name: http
+              containerPort: 80
+          env:
+            - name: PGADMIN_DEFAULT_EMAIL
+              valueFrom:
+                secretKeyRef:
+                  name: pgadmin-secret
+                  key: PGADMIN_DEFAULT_EMAIL
+            - name: PGADMIN_DEFAULT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: pgadmin-secret
+                  key: PGADMIN_DEFAULT_PASSWORD
+            - name: PGADMIN_SERVER_JSON_FILE
+              value: /pgadmin4/servers.json
+            - name: PGADMIN_DISABLE_POSTFIX
+              value: "true"
+            # Detrás de Cloudflare + ingress-nginx (https termina antes de llegar aquí)
+            - name: PGADMIN_CONFIG_PROXY_X_PROTO
+              value: "1"
+            - name: PGADMIN_CONFIG_PROXY_X_HOST
+              value: "1"
+            - name: PGADMIN_CONFIG_ENHANCED_COOKIE_PROTECTION
+              value: "False"
+            - name: PGADMIN_CONFIG_UPGRADE_CHECK_ENABLED
+              value: "False"
+          volumeMounts:
+            - name: datos
+              mountPath: /var/lib/pgadmin
+            - name: servers
+              mountPath: /pgadmin4/servers.json
+              subPath: servers.json
+              readOnly: true
+          readinessProbe:
+            httpGet:
+              path: /misc/ping
+              port: 80
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /misc/ping
+              port: 80
+            initialDelaySeconds: 90
+            periodSeconds: 20
+            timeoutSeconds: 10
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+      volumes:
+        - name: datos
+          persistentVolumeClaim:
+            claimName: pgadmin-data
+        - name: servers
+          configMap:
+            name: pgadmin-servers
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pgadmin-svc
+  namespace: tienda
+  labels:
+    app: pgadmin
+spec:
+  selector:
+    app: pgadmin
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
