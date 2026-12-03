@@ -10,6 +10,11 @@ metadata:
 data:
   loki-datasource.yaml: |-
     apiVersion: 1
+    # Se recrea para fijar uid=loki (el datasource viejo tenia un uid aleatorio y la
+    # traza -> logs de Tempo apunta a "loki"). Ningun dashboard depende del uid anterior.
+    deleteDatasources:
+      - name: Loki
+        orgId: 1
     datasources:
       - name: Loki
         uid: loki
