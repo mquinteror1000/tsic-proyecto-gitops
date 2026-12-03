@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: svc-lealtad
-          image: docker.io/mquinteror1000/tsic-svc-lealtad:8050b169ab2efeee2d60f02aa6506486c064e214
+          image: docker.io/mquinteror1000/tsic-svc-lealtad:de3213af5267086dd3e96939acd446a5adf8615f
           ports:
             - containerPort: 5000
               name: http
