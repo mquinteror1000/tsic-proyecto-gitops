@@ -127,6 +127,22 @@ data:
                         "url": "/d/cafetsic-trazas/cafeteria-tsic-4-trazas?var-trace_id=${__value.raw}&${__url_time_range}"
                       }
                     ]
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 290
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "startTime"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 170
                   }
                 ]
               }
@@ -182,6 +198,22 @@ data:
                         "url": "/d/cafetsic-trazas/cafeteria-tsic-4-trazas?var-trace_id=${__value.raw}&${__url_time_range}"
                       }
                     ]
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 290
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "startTime"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 170
                   }
                 ]
               }
@@ -237,6 +269,22 @@ data:
                         "url": "/d/cafetsic-trazas/cafeteria-tsic-4-trazas?var-trace_id=${__value.raw}&${__url_time_range}"
                       }
                     ]
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 290
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "startTime"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 170
                   }
                 ]
               }
