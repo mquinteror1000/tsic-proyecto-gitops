@@ -15,11 +15,33 @@ tempo:
   resources:
     requests:
       cpu: 50m
-      memory: 160Mi
+      memory: 320Mi     # su uso real ronda 280-330Mi; asi el scheduler lo cuenta bien
     limits:
       cpu: 500m
       memory: 640Mi
   reportingEnabled: false      # sin telemetria de uso hacia Grafana Labs
+  # Probes tolerantes: con los workers justos de RAM (page cache desalojada, ~400 major
+  # faults/s) Tempo puede tardar >5s en responder /ready sin estar roto. Con los valores del
+  # chart (5s x 3) se reiniciaba ~7 veces en 12h, y cada reinicio reproduce el WAL (peor).
+  # Liveness: ~3 min de margen antes de reiniciar. Readiness: lo saca del Service antes.
+  livenessProbe:
+    httpGet:
+      path: /ready
+      port: 3200
+    initialDelaySeconds: 60
+    periodSeconds: 15
+    timeoutSeconds: 15
+    failureThreshold: 12
+    successThreshold: 1
+  readinessProbe:
+    httpGet:
+      path: /ready
+      port: 3200
+    initialDelaySeconds: 20
+    periodSeconds: 10
+    timeoutSeconds: 10
+    failureThreshold: 6
+    successThreshold: 1
   receivers:
     # (el chart siempre declara tambien jaeger/zipkin; anularlos rompe su plantilla)
     otlp:
