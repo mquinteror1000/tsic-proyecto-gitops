@@ -57,6 +57,7 @@ fuente de verdad y lo instalado coincide con Git.
 | monitoring | `grafana-admin-secret` | `admin-user`, `admin-password` | Grafana (login admin) |
 | monitoring | `telegram-bot-secret` | `bot-token` | AlertmanagerConfig `cafetsic-telegram` |
 | tienda | `postgres-secret` | `POSTGRES_USER`, `POSTGRES_PASSWORD` | Postgres y los 3 microservicios |
+| tienda | `cafetsic-auth-secret` | `JWT_SECRET`, `TRABAJADORES_PASSWORD` | firma de sesiones (JWT) en los 3 microservicios; contraseña inicial de las cuentas de trabajadores |
 | tekton-pipelines | `dockerhub-kaniko` | `.dockerconfigjson` | kaniko (push a Docker Hub) |
 | tekton-pipelines | `dockerhub-credentials` | `username`, `password` | pipelines |
 | tekton-pipelines | `github-credentials` | `username`, `password` | task que actualiza el repo GitOps |
@@ -68,6 +69,8 @@ Ejemplo (los valores reales nunca se escriben en este repo):
 kubectl -n monitoring create secret generic telegram-bot-secret --from-literal=bot-token='<TOKEN>'
 kubectl -n monitoring create secret generic grafana-admin-secret \
   --from-literal=admin-user=admin --from-literal=admin-password='<PASSWORD>'
+kubectl -n tienda create secret generic cafetsic-auth-secret \
+  --from-literal=JWT_SECRET="$(openssl rand -hex 32)" --from-literal=TRABAJADORES_PASSWORD='<PASSWORD>'
 ```
 
 ## Decisiones importantes

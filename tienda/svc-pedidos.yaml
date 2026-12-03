@@ -27,6 +27,9 @@ spec:
                 name: postgres-config
             - secretRef:
                 name: postgres-secret
+            # JWT_SECRET (sesiones) y TRABAJADORES_PASSWORD; se crea a mano, nunca en Git
+            - secretRef:
+                name: cafetsic-auth-secret
           resources:
             requests:
               cpu: "50m"

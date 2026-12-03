@@ -3,6 +3,9 @@ kind: Ingress
 metadata:
   name: tienda-ingress
   namespace: tienda
+  annotations:
+    # Los trabajadores suben imagenes de productos (el navegador las reduce a <1 MB)
+    nginx.ingress.kubernetes.io/proxy-body-size: 4m
 spec:
   ingressClassName: nginx
   rules:
@@ -21,6 +24,14 @@ spec:
             backend:
               service:
                 name: svc-pedidos-svc
+                port:
+                  number: 5000
+          # Registro e inicio de sesion: los atiende svc-lealtad (cuentas y puntos)
+          - path: /api/auth
+            pathType: Prefix
+            backend:
+              service:
+                name: svc-lealtad-svc
                 port:
                   number: 5000
           - path: /api/lealtad

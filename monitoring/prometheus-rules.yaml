@@ -88,10 +88,13 @@ spec:
             summary: "Tasa de errores 5xx > 5%"
             description: "{{ $labels.servicio }} tiene {{ $value | printf \"%.1f\" }}% de respuestas 5xx en los últimos 5 minutos."
 
-        # 6. Alerta de negocio: 0 pedidos en 10 minutos (sumando todas las réplicas de svc-pedidos).
-        #    TODO: limitar al horario de servicio cuando se defina en reglas-de-negocio.
+        # 6. Alerta de negocio: 0 pedidos en 10 minutos DURANTE EL HORARIO DE SERVICIO
+        #    (reglas de negocio: 07:00 a 11:00 hora del centro de México = 13:00 a 17:00 UTC;
+        #    México no tiene horario de verano desde 2022). hour() de PromQL usa UTC.
         - alert: SinPedidosEn10Minutos
-          expr: sum(increase(cafetsic_pedidos_creados_total{namespace="tienda"}[10m])) == 0
+          expr: |
+            sum(increase(cafetsic_pedidos_creados_total{namespace="tienda"}[10m])) == 0
+            and on() (hour() >= 13 and on() hour() < 17)
           for: 1m
           labels:
             severity: warning
@@ -100,4 +103,4 @@ spec:
             servicio: svc-pedidos
           annotations:
             summary: "0 pedidos en 10 minutos"
-            description: "Cafetería TSIC no ha registrado pedidos nuevos en los últimos 10 minutos."
+            description: "Café tsic no ha registrado pedidos en los últimos 10 minutos, en horario de servicio (7:00 a 11:00)."
