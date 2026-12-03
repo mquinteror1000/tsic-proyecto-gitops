@@ -223,6 +223,7 @@ credenciales, en Secrets creados a mano.
 | 1. Infraestructura | nodos Ready, CPU, memoria, disco por nodo, pods con problemas, pods Running por namespace y por nodo |
 | 2. Aplicación | targets UP, reinicios, % errores 5xx, peticiones/s, réplicas disponibles, **latencia p95 por servicio**, errores 5xx por servicio |
 | 3. Negocio | pedidos acumulados, pedidos últimos 10 min, **pedidos por minuto** (actual y en el tiempo), servicios core activos, ventas por hora |
+| 4. Trazas | mapa de servicios (Tempo service graph), pedidos de punta a punta, trazas del navegador, trazas con errores, detalle de una traza |
 
 - **Alertas** (`prometheus-rules.yaml`, todas con label `equipo: cafetsic`):
 

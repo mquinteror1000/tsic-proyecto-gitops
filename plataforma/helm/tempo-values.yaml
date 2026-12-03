@@ -57,8 +57,29 @@ tempo:
         path: /var/tempo/traces
       wal:
         path: /var/tempo/wal
+  # Metrics-generator: a partir de las trazas calcula el grafo de servicios (quien llama a quien,
+  # peticiones, errores y latencia por arista) y lo envia a Prometheus por remote write.
+  # Grafana lo dibuja como mapa de servicios (Node Graph). Solo service-graphs: span-metrics
+  # crearia una serie por nombre de span y los workers van justos de RAM.
   metricsGenerator:
-    enabled: false
+    enabled: true
+    remoteWriteUrl: http://monitoring-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090/api/v1/write
+    storage:
+      path: /var/tempo/generator
+    processor:
+      service_graphs:
+        wait: 10s
+        max_items: 5000
+        # Sin db.system: si no, Postgres salia dos veces (nodo "cafetsic" por db.name y nodo
+        # "postgresql" por db.system). Asi la base aparece una sola vez, con su nombre.
+        peer_attributes:
+          - peer.service
+          - db.name
+  overrides:
+    defaults:
+      metrics_generator:
+        processors:
+          - service-graphs
 
 persistence:
   enabled: true

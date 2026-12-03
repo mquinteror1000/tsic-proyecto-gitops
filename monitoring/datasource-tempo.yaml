@@ -29,3 +29,8 @@ data:
             datasourceUid: loki
           search:
             hide: false
+          # Mapa de servicios: metricas traces_service_graph_* que Tempo envia a Prometheus
+          serviceMap:
+            datasourceUid: prometheus
+          nodeGraph:
+            enabled: true

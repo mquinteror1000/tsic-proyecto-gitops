@@ -71,6 +71,9 @@ kubeScheduler:
   enabled: false
 prometheus:
   prometheusSpec:
+    # Recibe por remote write las metricas del grafo de servicios que calcula Tempo
+    # (traces_service_graph_*), usadas por el mapa de servicios del dashboard de trazas.
+    enableRemoteWriteReceiver: true
     podMonitorSelectorNilUsesHelmValues: false
     resources:
       limits:
