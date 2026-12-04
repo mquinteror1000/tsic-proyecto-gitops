@@ -502,19 +502,28 @@ data:
           ],
           "transformations": [
             {
+              "id": "labelsToFields",
+              "options": {
+                "mode": "columns"
+              }
+            },
+            {
+              "id": "merge",
+              "options": {}
+            },
+            {
               "id": "organize",
               "options": {
                 "excludeByName": {
                   "Time": true
                 },
                 "indexByName": {
-                  "Value #A": 0,
+                  "Value": 0,
                   "service": 1,
                   "ruta": 2,
                   "error": 3
                 },
                 "renameByName": {
-                  "Value #A": "Veces",
                   "Value": "Veces",
                   "service": "Servicio",
                   "ruta": "Ruta",
