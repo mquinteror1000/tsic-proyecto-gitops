@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: docker.io/mquinteror1000/tsic-frontend:4040059ea1373c34c62645ed8a0542cfbca37e75
+          image: docker.io/mquinteror1000/tsic-frontend:ed4663222a549d0cccd8ee0979d338e128654fa9
           ports:
             - containerPort: 80
               name: http
