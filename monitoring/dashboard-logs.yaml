@@ -1,0 +1,759 @@
+# Dashboard 5: logs centralizados (Alloy -> Loki). Filtrar ERROR por servicio, ver las causas de
+# los errores y saltar de un log a su traza por trace_id (dashboard 4 / Tempo).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dashboard-cafetsic-logs
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  cafetsic-logs.json: |-
+    {
+      "uid": "cafetsic-logs",
+      "title": "Cafeteria TSIC - 5. Logs (Loki)",
+      "tags": [
+        "cafetsic",
+        "logs"
+      ],
+      "timezone": "browser",
+      "schemaVersion": 39,
+      "refresh": "30s",
+      "time": {
+        "from": "now-6h",
+        "to": "now"
+      },
+      "links": [
+        {
+          "title": "4. Trazas",
+          "type": "link",
+          "url": "/d/cafetsic-trazas/cafeteria-tsic-4-trazas",
+          "keepTime": true,
+          "icon": "external link"
+        }
+      ],
+      "templating": {
+        "list": [
+          {
+            "name": "servicio",
+            "label": "Servicio",
+            "type": "query",
+            "datasource": {
+              "type": "loki",
+              "uid": "loki"
+            },
+            "query": {
+              "label": "app",
+              "stream": "{namespace=\"tienda\"}",
+              "type": 1,
+              "refId": "LokiVariableQueryEditor-VariableQuery"
+            },
+            "regex": "/^svc-/",
+            "refresh": 2,
+            "multi": true,
+            "includeAll": true,
+            "allValue": "svc-.+",
+            "current": {
+              "text": [
+                "All"
+              ],
+              "value": [
+                "$__all"
+              ]
+            },
+            "sort": 1
+          },
+          {
+            "name": "nivel",
+            "label": "Nivel",
+            "type": "custom",
+            "query": "ERROR,WARNING,INFO",
+            "multi": true,
+            "includeAll": true,
+            "allValue": ".+",
+            "current": {
+              "text": [
+                "All"
+              ],
+              "value": [
+                "$__all"
+              ]
+            },
+            "options": [
+              {
+                "text": "All",
+                "value": "$__all",
+                "selected": true
+              },
+              {
+                "text": "ERROR",
+                "value": "ERROR",
+                "selected": false
+              },
+              {
+                "text": "WARNING",
+                "value": "WARNING",
+                "selected": false
+              },
+              {
+                "text": "INFO",
+                "value": "INFO",
+                "selected": false
+              }
+            ]
+          },
+          {
+            "name": "buscar",
+            "label": "Buscar (texto o regex)",
+            "type": "textbox",
+            "query": "",
+            "current": {
+              "text": "",
+              "value": ""
+            }
+          }
+        ]
+      },
+      "panels": [
+        {
+          "id": 1,
+          "type": "text",
+          "title": "",
+          "gridPos": {
+            "x": 0,
+            "y": 0,
+            "w": 24,
+            "h": 3
+          },
+          "options": {
+            "mode": "markdown",
+            "content": "**Logs centralizados:** Alloy lee el stdout de cada pod de `tienda` y lo guarda en Loki (PVC). Los microservicios escriben JSON con `level`, `service` y `trace_id`. **Filtra** con *Servicio*, *Nivel* (p. ej. `ERROR`) y *Buscar*. **De un log a su traza:** clic en el `trace_id` de la tabla *Errores con su traza* (abre el dashboard 4), o abre un log abajo y usa **Ver traza en Tempo**. Se ocultan `/health` y `/metrics`."
+          }
+        },
+        {
+          "id": 2,
+          "type": "stat",
+          "title": "Logs en el periodo",
+          "description": "Líneas de log de los servicios elegidos (sin health checks)",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 3,
+            "w": 6,
+            "h": 4
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "expr": "sum(count_over_time({namespace=\"tienda\", app=~\"$servicio\"} != \"/health\" != \"/metrics\" |~ \"(?i)$buscar\" [$__range]))",
+              "queryType": "instant"
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "values": false
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "value"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "blue"
+              }
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 3,
+          "type": "stat",
+          "title": "Respuestas 5xx",
+          "description": "Logs de acceso con status >= 500",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "gridPos": {
+            "x": 6,
+            "y": 3,
+            "w": 6,
+            "h": 4
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "expr": "sum(count_over_time({namespace=\"tienda\", app=~\"$servicio\"} != \"/health\" != \"/metrics\" |~ \"(?i)$buscar\" | json | status >= 500 [$__range]))",
+              "queryType": "instant"
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "values": false
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "value"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "red"
+              }
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 4,
+          "type": "stat",
+          "title": "Excepciones registradas",
+          "description": "Logs ERROR con el campo error (la causa de cada 500)",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 3,
+            "w": 6,
+            "h": 4
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "expr": "sum(count_over_time({namespace=\"tienda\", app=~\"$servicio\"} != \"/health\" != \"/metrics\" |~ \"(?i)$buscar\" | json | error != \"\" [$__range]))",
+              "queryType": "instant"
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "values": false
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "value"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "dark-red"
+              }
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 5,
+          "type": "stat",
+          "title": "Advertencias",
+          "description": "Logs WARNING (p. ej. la inyección de fallas activa)",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "gridPos": {
+            "x": 18,
+            "y": 3,
+            "w": 6,
+            "h": 4
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "expr": "sum(count_over_time({namespace=\"tienda\", app=~\"$servicio\"} != \"/health\" != \"/metrics\" |~ \"(?i)$buscar\" | json | level=\"WARNING\" [$__range]))",
+              "queryType": "instant"
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "values": false
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "value"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "orange"
+              }
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 6,
+          "type": "timeseries",
+          "title": "Volumen de logs por nivel",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 7,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "expr": "sum by (level) (count_over_time({namespace=\"tienda\", app=~\"$servicio\"} != \"/health\" != \"/metrics\" |~ \"(?i)$buscar\" | json | level=~\"$nivel\" [$__auto]))",
+              "queryType": "range",
+              "legendFormat": "{{level}}"
+            }
+          ],
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {
+                "drawStyle": "bars",
+                "fillOpacity": 80,
+                "stacking": {
+                  "mode": "normal"
+                },
+                "lineWidth": 1
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "ERROR"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "red"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "WARNING"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "orange"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "INFO"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "green"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 7,
+          "type": "timeseries",
+          "title": "Respuestas 5xx por servicio (desde los logs)",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 7,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "expr": "sum by (service) (count_over_time({namespace=\"tienda\", app=~\"$servicio\"} != \"/health\" != \"/metrics\" |~ \"(?i)$buscar\" | json | status >= 500 [$__auto]))",
+              "queryType": "range",
+              "legendFormat": "{{service}}"
+            }
+          ],
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {
+                "drawStyle": "bars",
+                "fillOpacity": 80,
+                "stacking": {
+                  "mode": "normal"
+                },
+                "lineWidth": 1
+              }
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 8,
+          "type": "table",
+          "title": "Causas de los errores (excepciones más frecuentes)",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 15,
+            "w": 24,
+            "h": 6
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "expr": "topk(10, sum by (service, ruta, error) (count_over_time({namespace=\"tienda\", app=~\"$servicio\"} != \"/health\" != \"/metrics\" |~ \"(?i)$buscar\" | json | error != \"\" [$__range])))",
+              "queryType": "instant",
+              "format": "table"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "indexByName": {
+                  "Value #A": 0,
+                  "service": 1,
+                  "ruta": 2,
+                  "error": 3
+                },
+                "renameByName": {
+                  "Value #A": "Veces",
+                  "Value": "Veces",
+                  "service": "Servicio",
+                  "ruta": "Ruta",
+                  "error": "Excepción"
+                }
+              }
+            },
+            {
+              "id": "sortBy",
+              "options": {
+                "sort": [
+                  {
+                    "field": "Veces",
+                    "desc": true
+                  }
+                ]
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Veces"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 80
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Servicio"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 130
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Ruta"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 220
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 9,
+          "type": "table",
+          "title": "Errores con su traza (clic en el trace_id → dashboard 4)",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 21,
+            "w": 24,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "expr": "{namespace=\"tienda\", app=~\"$servicio\"} != \"/health\" != \"/metrics\" |~ \"(?i)$buscar\" | json | error != \"\" | trace_id != \"\"",
+              "queryType": "range",
+              "maxLines": 200
+            }
+          ],
+          "transformations": [
+            {
+              "id": "extractFields",
+              "options": {
+                "source": "Line",
+                "format": "json",
+                "replace": false,
+                "keepTime": true
+              }
+            },
+            {
+              "id": "filterFieldsByName",
+              "options": {
+                "include": {
+                  "names": [
+                    "Time",
+                    "service",
+                    "ruta",
+                    "error",
+                    "trace_id"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "organize",
+              "options": {
+                "indexByName": {
+                  "Time": 0,
+                  "service": 1,
+                  "ruta": 2,
+                  "trace_id": 3,
+                  "error": 4
+                },
+                "renameByName": {
+                  "Time": "Hora",
+                  "service": "Servicio",
+                  "ruta": "Ruta",
+                  "error": "Excepción",
+                  "trace_id": "Trace ID"
+                }
+              }
+            },
+            {
+              "id": "sortBy",
+              "options": {
+                "sort": [
+                  {
+                    "field": "Hora",
+                    "desc": true
+                  }
+                ]
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Trace ID"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 290
+                  },
+                  {
+                    "id": "links",
+                    "value": [
+                      {
+                        "title": "Ver la traza",
+                        "url": "/d/cafetsic-trazas/cafeteria-tsic-4-trazas?var-trace_id=${__value.raw}&${__url_time_range}"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Hora"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 170
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Servicio"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 130
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Ruta"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 220
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 10,
+          "type": "logs",
+          "title": "Logs (Servicio, Nivel y Buscar aplicados)",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 29,
+            "w": 24,
+            "h": 14
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "expr": "{namespace=\"tienda\", app=~\"$servicio\"} != \"/health\" != \"/metrics\" |~ \"(?i)$buscar\" | json | level=~\"$nivel\"",
+              "queryType": "range",
+              "maxLines": 500
+            }
+          ],
+          "options": {
+            "showTime": true,
+            "wrapLogMessage": true,
+            "enableLogDetails": true,
+            "sortOrder": "Descending",
+            "dedupStrategy": "none",
+            "prettifyLogMessage": false
+          }
+        }
+      ]
+    }
