@@ -58,7 +58,7 @@ grafana:
       memory: 768Mi
     requests:
       cpu: 150m
-      memory: 256Mi
+      memory: 512Mi    # uso real ~530Mi; con 256Mi el scheduler lo amontonaba con Prometheus
   deploymentStrategy:
     type: Recreate
 kubeControllerManager:
@@ -81,7 +81,7 @@ prometheus:
         memory: 768Mi
       requests:
         cpu: 150m
-        memory: 384Mi
+        memory: 512Mi  # uso real ~520Mi (con remote write de Tempo)
     retention: 2d
     serviceMonitorSelectorNilUsesHelmValues: false
     storageSpec:
