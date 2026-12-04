@@ -15,10 +15,10 @@ tempo:
   resources:
     requests:
       cpu: 50m
-      memory: 320Mi     # su uso real ronda 280-330Mi; asi el scheduler lo cuenta bien
+      memory: 512Mi     # con el metrics-generator usa ~480Mi; asi el scheduler lo cuenta bien
     limits:
       cpu: 500m
-      memory: 640Mi
+      memory: 1Gi       # con 640Mi vivia en el limite y releia sus archivos (~1 GB/s de disco)
   reportingEnabled: false      # sin telemetria de uso hacia Grafana Labs
   # Probes tolerantes: con los workers justos de RAM (page cache desalojada, ~400 major
   # faults/s) Tempo puede tardar >5s en responder /ready sin estar roto. Con los valores del
