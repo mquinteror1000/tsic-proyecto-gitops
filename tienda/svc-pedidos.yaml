@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: svc-pedidos
-          image: docker.io/mquinteror1000/tsic-svc-pedidos:bc6a338d6c55f5ef2fcb41b3dcb57dbd7347d1e6
+          image: docker.io/mquinteror1000/tsic-svc-pedidos:4040059ea1373c34c62645ed8a0542cfbca37e75
           ports:
             - containerPort: 5000
               name: http
