@@ -171,6 +171,7 @@ data:
             "defaults": {
               "unit": "short",
               "decimals": 0,
+              "noValue": "0",
               "color": {
                 "mode": "fixed",
                 "fixedColor": "blue"
@@ -220,6 +221,7 @@ data:
             "defaults": {
               "unit": "short",
               "decimals": 0,
+              "noValue": "0",
               "color": {
                 "mode": "fixed",
                 "fixedColor": "red"
@@ -269,6 +271,7 @@ data:
             "defaults": {
               "unit": "short",
               "decimals": 0,
+              "noValue": "0",
               "color": {
                 "mode": "fixed",
                 "fixedColor": "dark-red"
@@ -318,6 +321,7 @@ data:
             "defaults": {
               "unit": "short",
               "decimals": 0,
+              "noValue": "0",
               "color": {
                 "mode": "fixed",
                 "fixedColor": "orange"
@@ -365,6 +369,7 @@ data:
           "fieldConfig": {
             "defaults": {
               "unit": "short",
+              "noValue": "Sin actividad en el periodo (solo health checks)",
               "custom": {
                 "drawStyle": "bars",
                 "fillOpacity": 80,
@@ -462,6 +467,7 @@ data:
           "fieldConfig": {
             "defaults": {
               "unit": "short",
+              "noValue": "Sin respuestas 5xx en el periodo",
               "custom": {
                 "drawStyle": "bars",
                 "fillOpacity": 80,
